@@ -1,0 +1,145 @@
+# Porting plan: The General
+
+Status: **stages 1 to 3 finished on 2026-12-24** ([mechanics](mechanics.md), [bugs](bugs.md), [engine](engine.md), [computer player API](ai-api.md)). Stage 4 not started.
+Requirements come from [port.md](port.md) and our discussion. Where the two differ, this file records the later decision.
+
+## 1. Decisions
+
+| Topic | Decision |
+|---|---|
+| Stack | C++20, wxWidgets, CMake; Lua for AI |
+| Platforms | Windows, Linux, macOS |
+| Reference | `general.exe`, which identifies itself as 4.5h. The readme (4.5e) and help (4.5a) are older; the program wins where they disagree |
+| Parity | Same game logic, not the same source or bit-exact results |
+| Interface | Same screens and workflow, resizable and high-DPI aware |
+| Server | Public, authoritative, IPv4 and IPv6. Nickname, optional room password, rejoin token. No accounts |
+| Bugs | Original behaviour is kept and logged; you decide on each fix |
+| Resources | You choose each replacement. If none suits you, the original is reused (section 6) |
+| Languages | English and Russian first; translation files allow more |
+| Not carried over | `.gen` saves, original network protocol, DirectPlay, old web servers, cheat-program detector |
+| CI | GitHub Actions, near the end |
+
+## 2. What has been checked
+
+- The program is written in Delphi and is not packed. Ghidra's command-line analysis succeeds.
+- 418 functions in the game's own code range decompile without failures. Window layouts and 192 event handler names were also extracted.
+- Likely locations, identified from message references and still to be confirmed by reading:
+
+| Address range | Likely content |
+|---|---|
+| `0x5012cc`-`0x5028f4` | Harvest, population, discoveries, wages, generals' training |
+| `0x502a34`-`0x5050d4` | Battles, casualties, land capture, destruction of countries |
+| `0x505648`-`0x509f09` | Probably computer players: hiring and yearly decisions |
+| `0x51f358`-`0x51fac0` | Turn sequence and end of game |
+
+- Random numbers use Borland's standard generator, so the port can reproduce the same sequences in tests.
+- Floating-point code decompiles poorly at first (function return types are missing). It needs manual correction and checking against the disassembly.
+- The original starts under Wine. Playing full turns there has not been tried yet.
+
+## 3. Structure
+
+```
+engine/     rules, state, map generation, saves; no UI or network code
+ai/         Lua host and scripts (standard, advanced)
+protocol/   messages shared by client and server
+server/     headless dedicated server
+client/     wxWidgets application
+tools/      importer for original resources, comparison tools
+assets/     approved resources, with ASSETS.md recording their origin
+docs/       mechanics, bugs, network and AI API documentation
+tests/
+```
+
+Single-player, hot-seat and the server all use `engine`. Orders go in, and a new state plus events come out. Events carry message identifiers, not text, so every player sees their own language.
+
+## 4. Stages
+
+Each stage ends with something you can check. **Gate** means I stop for your approval.
+
+### Stage 1: Mechanics
+- Recover the data structures, formulas, constants, turn order and `dim.dat` format.
+- Write `docs/mechanics.md`: map generation, economy, six sciences, generals, battles, capture, scoring, difficulty levels, options, and both AIs. Each rule cites its address in the program and is marked confirmed or uncertain.
+- Start `docs/bugs.md`: behaviour, effect, suggested fix, your decision.
+- Settle known contradictions, such as the prepared defence bonus (1.5 in the help, 1.75 in the readme).
+- **Gate:** you review the mechanics and the first bug list.
+
+### Stage 2: Engine
+- Set up the repository and CMake build, then implement the rules and a new versioned save format.
+- Unit tests per rule, plus comparison with the original from the same starting state and random seed. Any differences are explained in writing.
+- Done when a complete game runs from the command line without a UI.
+
+### Stage 3: Computer players
+- Define the Lua API: a read-only view of what that country may know, and functions that issue orders. Same limits as a human player.
+- Port the standard and advanced AIs. If the original looks at hidden information, I report it as a bug-list item first.
+- Sandbox: no file, network or system access; memory and instruction limits; a failing script passes its turn.
+- Document the API with a small example AI.
+- Done when AI-only games finish reliably and their results resemble the original's.
+
+### Stage 4: Client, single-player and hot-seat
+- Order: new game and country choice, main window with its tabs, battle reports, graphs, Hall of Fame, options, save and load.
+- Map, graphs and gauges are custom-drawn, for the same look on every platform. Placeholder graphics until section 6 is settled.
+- **Gate:** you play it and comment.
+
+### Stage 5: Network play
+- **Gate first:** a detailed protocol document, based on section 5.
+- Server, lobby, chat, turn timer, reconnection, host controls.
+- Tests with several clients, lost connections, malformed messages, and IPv4 and IPv6.
+
+### Stage 6: Resources
+- Work through section 6. It can start any time after stage 1 and does not block the other stages.
+
+### Stage 7: CI and release
+- Build and test on all three systems, then package the client for each and the server for Linux.
+- CI must pass a check that every file in `assets/` is listed in `ASSETS.md`.
+- Signing for Windows and macOS needs paid certificates; without them users see security warnings. Your decision then.
+
+## 5. Network changes
+
+| | Original | Port |
+|---|---|---|
+| Model | A player hosts; DirectPlay plus a web lobby | Dedicated public server; clients only connect outwards, so NAT is not a problem |
+| Rules | Run on players' computers | Run only on the server |
+| Hidden information | Protected by cheat detection | Never sent to players who may not see it |
+| Disconnect | AI takes over | AI takes over; the player can rejoin with a token |
+
+- One TLS connection over TCP per client, with versioned, size-limited messages.
+- The server listens on IPv4 and IPv6. The client tries both and uses whichever works.
+- Orders stay hidden until everyone finishes or time runs out, then all are processed together.
+- The room creator sets options and may remove players. Rate limits and room limits protect the public server.
+- Games are saved on the server each turn, so a restart does not lose them.
+- Only the server operator can install AI scripts.
+
+## 6. Resources
+
+For each item below I bring you candidates to view or listen to, with source and licence. You then pick one, ask for others, or give your own. If nothing suits you, we reuse the original, and `ASSETS.md` records that.
+
+| # | Item | Note |
+|---|---|---|
+| 1 | Title background (`g45m.gif`) | Looks like an old painting; if identified as public domain, a clean copy could replace it |
+| 2 | Game title and logo (3 GIFs) | |
+| 3 | Start form background (`start_fon.bmp`) | |
+| 4 | Sky background (`fon_2.gif`) | Simple gradient, easy to recreate |
+| 5 | Player selection image (`sel_player.bmp`) | |
+| 6 | Relation faces, toolbar icons, large icons (`icons.bmp`) | Chosen as three sets, also needed in larger sizes |
+| 7-13 | Music, `1.mid` to `7.mid` | One decision per track |
+| 14 | Interface texts | |
+| 15 | Battle descriptions | **Decided:** original texts kept unchanged, including the ethnic insults |
+| 16 | Help | Must be rewritten anyway to match the port |
+
+An importer also lets players use the originals from their own copy of the game.
+
+**Risk of reuse.** The original licence reserves all rights and only allows redistributing the unchanged package. `5.mid` is marked "Copyright (c) 1994 Lee Jackson, All Rights Reserved", so NewGame Software could not license it either. If we find no replacement for that track, I recommend leaving it out and relying on the importer. I will remind you of the risk whenever an item falls back to the original.
+
+## 7. Main risks
+
+| Risk | Response |
+|---|---|
+| Misread floating-point or AI code | Check against disassembly; compare with the running original |
+| Original hard to automate under Wine | Run individual original functions in an emulator, or compare results over many games |
+| Native controls differ between systems | Custom drawing for game-specific parts; check every screen on all three systems |
+| No Mac or Windows machine for testing here | CI builds catch build errors; you or testers must try the interface by hand |
+
+## 8. Open, not blocking
+
+- Licence for our own code. Needed before the repository becomes public.
+- Name of the port, if it should differ from the original.
