@@ -1,4 +1,4 @@
-# Porting plan: The General
+# Porting plan: General
 
 Status: stages 1 to 4 finished ([mechanics](mechanics.md), [bugs](bugs.md), [engine](engine.md), [computer player API](ai-api.md), [client](client.md)). Stage 5 is built ([design](network.md), [server guide](server.md)) and waits for its gate, a game over the internet.
 Requirements come from [port.md](port.md) and our discussion. Where the two differ, this file records the later decision.
@@ -117,7 +117,7 @@ For each item below I bring you candidates to view or listen to, with source and
 | # | Item | Note |
 |---|---|---|
 | 1 | Title background (`g45m.gif`) | **Decided:** Jan Matejko, *Battle of Grunwald* (public domain). The original shows part of Franz Roubaud's *Battle of Borodino* panorama, 1912 |
-| 2 | Game title and logo (3 GIFs) | |
+| 2 | Game title and logo (3 GIFs) | **Decided:** the game is called "General" («Генерал» in Russian). Title drawn in Yeseva One for each language. The company logo of NewGame Software is left out; the Authors box names the company |
 | 3 | Start form background (`start_fon.bmp`) | |
 | 4 | Sky background (`fon_2.gif`) | Simple gradient, easy to recreate |
 | 5 | Player selection image (`sel_player.bmp`) | |

@@ -15,7 +15,7 @@ public:
 
 private:
   void decorate(wxDC& dc) override;
-  wxBitmap picture_;  // fits pictureSize_
+  wxBitmap picture_, title_;  // fit pictureSize_
   wxSize pictureSize_;
 };
 

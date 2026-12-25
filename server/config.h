@@ -14,7 +14,7 @@ using net::Milliseconds;
 struct Config {
   std::string dataFolder;
   std::uint16_t port = net::kDefaultPort;  // 0: any free one
-  std::string name = "The General", message;
+  std::string name = "General", message;
 
   int connections = 500, connectionsPerAddress = 10;
   int rooms = 100, roomsPerAddress = 3;

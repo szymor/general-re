@@ -1,6 +1,6 @@
 # Installed by "cmake --install". Change options with: systemctl edit general-server
 [Unit]
-Description=Server for The General
+Description=Server for the game General
 After=network-online.target
 Wants=network-online.target
 

@@ -62,14 +62,27 @@ StartPage::StartPage(MainFrame& frame) : Page(&frame) {
 
 namespace {
 
+wxImage embeddedPicture(const std::string& name) {
+  static const auto files = embeddedPictures();
+  const auto found = files.find(name);
+  if (found == files.end()) return {};
+  wxMemoryInputStream stream(found->second.data(), found->second.size());
+  return wxImage(stream);
+}
+
+// The game's name in the current language, drawn by tools/titles.sh; larger in a larger window.
+wxBitmap titleLetters(wxWindow* window, double scale) {
+  auto image = embeddedPicture(tr("title.picture"));
+  if (!image.IsOk()) return {};
+  const int height = std::clamp(wxRound(window->GetClientSize().y * 0.17), window->FromDIP(100), window->FromDIP(190));
+  const double zoom = height * scale / image.GetHeight();
+  image.Rescale(std::max(1, wxRound(image.GetWidth() * zoom)), std::max(1, wxRound(image.GetHeight() * zoom)), wxIMAGE_QUALITY_HIGH);
+  return wxBitmap(image, wxBITMAP_SCREEN_DEPTH, scale);
+}
+
 // The title picture fills the page; what does not fit is cut off.
 wxBitmap titlePicture(const wxSize& size, double scale) {
-  static const wxImage whole = [] {
-    const auto files = embeddedPictures();
-    const auto& data = files.at("title");
-    wxMemoryInputStream stream(data.data(), data.size());
-    return wxImage(stream, wxBITMAP_TYPE_JPEG);
-  }();
+  static const wxImage whole = embeddedPicture("title");
   const int width = std::max(1, wxRound(size.x * scale)), height = std::max(1, wxRound(size.y * scale));
   if (!whole.IsOk()) return {};
   const double zoom = std::max(static_cast<double>(width) / whole.GetWidth(), static_cast<double>(height) / whole.GetHeight());
@@ -95,16 +108,11 @@ void StartPage::decorate(wxDC& dc) {
   if (size.x <= 0 || size.y <= 0) return;
   if (pictureSize_ != size) {
     picture_ = titlePicture(size, GetContentScaleFactor());
+    title_ = titleLetters(this, GetContentScaleFactor());
     pictureSize_ = size;
   }
   if (picture_.IsOk()) dc.DrawBitmap(picture_, 0, 0);
-  dc.SetFont(font(this, 4.2, true));
-  const auto title = w(tr("title"));
-  const int at = FromDIP(44);
-  dc.SetTextForeground(wxColour(20, 14, 10));
-  dc.DrawText(title, at + FromDIP(2), at + FromDIP(2));
-  dc.SetTextForeground(*wxWHITE);
-  dc.DrawText(title, at, at);
+  if (title_.IsOk()) dc.DrawBitmap(title_, FromDIP(32), FromDIP(20), true);
   dc.SetFont(font(this, 1.0));
   dc.SetTextForeground(*wxWHITE);
   dc.DrawText(w(tr("version", GENERAL_VERSION)), FromDIP(12), size.y - dc.GetCharHeight() - FromDIP(8));

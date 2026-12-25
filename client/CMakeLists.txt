@@ -26,10 +26,14 @@ if(NOT wxWidgets_FOUND)
   return()
 endif()
 
-set(PICTURES ${PROJECT_SOURCE_DIR}/assets/title.jpg)
+set(PICTURES)
+foreach(picture title.jpg title_en.png title_ru.png)
+  list(APPEND PICTURES ${PROJECT_SOURCE_DIR}/assets/${picture})
+endforeach()
+string(REPLACE ";" "," PICTURE_LIST "${PICTURES}")
 set(EMBEDDED_PICTURES ${CMAKE_CURRENT_BINARY_DIR}/embedded_pictures.cpp)
 add_custom_command(OUTPUT ${EMBEDDED_PICTURES}
-  COMMAND ${CMAKE_COMMAND} -DOUTPUT=${EMBEDDED_PICTURES} "-DSCRIPTS=${PICTURES}" -DFUNCTION=embeddedPictures
+  COMMAND ${CMAKE_COMMAND} -DOUTPUT=${EMBEDDED_PICTURES} "-DSCRIPTS=${PICTURE_LIST}" -DFUNCTION=embeddedPictures
     -P ${PROJECT_SOURCE_DIR}/cmake/embed.cmake
   DEPENDS ${PICTURES} ${PROJECT_SOURCE_DIR}/cmake/embed.cmake VERBATIM)
 
