@@ -119,7 +119,7 @@ For each item below I bring you candidates to view or listen to, with source and
 | 1 | Title background (`g45m.gif`) | **Decided:** Jan Matejko, *Battle of Grunwald* (public domain). The original shows part of Franz Roubaud's *Battle of Borodino* panorama, 1912 |
 | 2 | Game title and logo (3 GIFs) | **Decided:** the game is called "General" («Генерал» in Russian). Title drawn in Yeseva One for each language. The company logo of NewGame Software is left out; the Authors box names the company |
 | 3 | Picture behind "Please WAIT" and "YOUR TURN" (`start_fon.bmp`) | **Decided:** Abraham Ortelius, map of Europe, 1570 (public domain), only on the "Your turn" page. The original does not show this picture on the New game or country selection pages |
-| 4 | Sky background of New game, country selection and the game (`fon_2.gif`) | Simple gradient, easy to recreate |
+| 4 | Sky background of New game, country selection and the game (`fon_2.gif`) | **Decided:** keep the gradient drawn by the port (`paintSky` in `client/ui/theme.cpp`); no picture needed |
 | 5 | Player selection image (`sel_player.bmp`) | |
 | 6 | Relation faces, toolbar icons, large icons (`icons.bmp`) | Chosen as three sets, also needed in larger sizes |
 | 7-13 | Music, `1.mid` to `7.mid` | One decision per track |
