@@ -59,6 +59,11 @@ private:
 class ReadyPage : public Page {
 public:
   explicit ReadyPage(MainFrame& frame);
+  void background(wxDC& dc, const wxPoint& offset, const wxSize& size) override;
+
+private:
+  wxBitmap picture_;  // fits pictureSize_
+  wxSize pictureSize_;
 };
 
 class HallPage : public Page {

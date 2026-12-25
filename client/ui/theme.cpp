@@ -96,11 +96,13 @@ Page::Page(wxWindow* parent) : wxPanel(parent, wxID_ANY, wxDefaultPosition, wxDe
   SetForegroundColour(colour::ink);
   Bind(wxEVT_PAINT, [this](wxPaintEvent&) {
     wxAutoBufferedPaintDC dc(this);
-    if (GetParent()->IsTopLevel()) paintSky(dc, this, {}, GetClientSize());
+    if (GetParent()->IsTopLevel()) background(dc, {}, GetClientSize());
     else paintBehind(dc, this);
     decorate(dc);
   });
 }
+
+void Page::background(wxDC& dc, const wxPoint& offset, const wxSize& size) { paintSky(dc, this, offset, size); }
 
 Card::Card(wxWindow* parent, const std::string& title)
     : wxPanel(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxTAB_TRAVERSAL | wxNO_BORDER | wxFULL_REPAINT_ON_RESIZE),
@@ -162,13 +164,14 @@ void paintBehind(wxDC& dc, wxWindow* window) {
       return;
     }
     if (dynamic_cast<Page*>(parent) != nullptr) {
-      // Pages may contain pages; the outermost one has the sky.
+      // Pages may contain pages; the outermost one has the background.
       auto* page = parent;
       while (!page->GetParent()->IsTopLevel()) {
         offset += page->GetPosition();
         page = page->GetParent();
       }
-      paintSky(dc, page, offset, size);
+      if (auto* outermost = dynamic_cast<Page*>(page)) outermost->background(dc, offset, size);
+      else paintSky(dc, page, offset, size);
       return;
     }
     at = parent;

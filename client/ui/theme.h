@@ -39,6 +39,9 @@ class Page : public wxPanel {
 public:
   explicit Page(wxWindow* parent);
 
+  // Paints the part of the background that starts at offset; the sky unless a page has a picture.
+  virtual void background(wxDC& dc, const wxPoint& offset, const wxSize& size);
+
 protected:
   virtual void decorate(wxDC&) {}  // drawn over the background
 };

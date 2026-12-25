@@ -80,17 +80,24 @@ wxBitmap titleLetters(wxWindow* window, double scale) {
   return wxBitmap(image, wxBITMAP_SCREEN_DEPTH, scale);
 }
 
-// The title picture fills the page; what does not fit is cut off.
-wxBitmap titlePicture(const wxSize& size, double scale) {
-  static const wxImage whole = embeddedPicture("title");
+// The part of a picture that fills the page without distortion; centre is what stays in the middle, across the picture.
+wxImage fillPage(const wxImage& whole, const wxSize& size, double scale, double centre) {
   const int width = std::max(1, wxRound(size.x * scale)), height = std::max(1, wxRound(size.y * scale));
   if (!whole.IsOk()) return {};
   const double zoom = std::max(static_cast<double>(width) / whole.GetWidth(), static_cast<double>(height) / whole.GetHeight());
   const int w = std::min(whole.GetWidth(), wxRound(width / zoom)), h = std::min(whole.GetHeight(), wxRound(height / zoom));
-  // Grand Duke Vytautas, in red, stays visible left of the menu.
-  const int x = std::clamp(wxRound(whole.GetWidth() * kTitleCentre - w / 2.0), 0, whole.GetWidth() - w);
+  const int x = std::clamp(wxRound(whole.GetWidth() * centre - w / 2.0), 0, whole.GetWidth() - w);
   auto image = whole.GetSubImage(wxRect(x, (whole.GetHeight() - h) / 2, w, h));
   image.Rescale(width, height, wxIMAGE_QUALITY_HIGH);
+  return image;
+}
+
+wxBitmap titlePicture(const wxSize& size, double scale) {
+  static const wxImage whole = embeddedPicture("title");
+  // Grand Duke Vytautas, in red, stays visible left of the menu.
+  auto image = fillPage(whole, size, scale, kTitleCentre);
+  if (!image.IsOk()) return {};
+  const int width = image.GetWidth(), height = image.GetHeight();
   // Darker behind the title at the top and the version at the bottom.
   auto* p = image.GetData();
   for (int y = 0; y < height; ++y) {
@@ -303,6 +310,20 @@ void CountryPage::confirm() {
 }
 
 // --- Between two players ---
+
+void ReadyPage::background(wxDC& dc, const wxPoint& offset, const wxSize& size) {
+  static const wxImage map = embeddedPicture("map");
+  const auto page = GetClientSize();
+  if (page.x <= 0 || page.y <= 0) return;
+  if (pictureSize_ != page) {
+    const double scale = GetContentScaleFactor();
+    const auto image = fillPage(map, page, scale, 0.5);
+    picture_ = image.IsOk() ? wxBitmap(image, wxBITMAP_SCREEN_DEPTH, scale) : wxBitmap();
+    pictureSize_ = page;
+  }
+  if (picture_.IsOk()) dc.DrawBitmap(picture_, -offset.x, -offset.y);
+  else Page::background(dc, offset, size);
+}
 
 ReadyPage::ReadyPage(MainFrame& frame) : Page(&frame) {
   const auto& s = frame.session->state;

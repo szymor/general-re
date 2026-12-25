@@ -26,7 +26,7 @@ start.options = Options
 start.help = Help
 start.authors = Authors
 start.exit = Exit
-authors.text = General was created by NewGame Software (2000–2003).\n\nThis is a port of version 4.5h to Windows, Linux and macOS.\n\nTitle picture: Jan Matejko, “Battle of Grunwald”, 1878, National Museum in Warsaw.
+authors.text = General was created by NewGame Software (2000–2003).\n\nThis is a port of version 4.5h to Windows, Linux and macOS.\n\nTitle picture: Jan Matejko, “Battle of Grunwald”, 1878, National Museum in Warsaw.\n\nMap: Abraham Ortelius, “Europae”, 1570. Source: gallica.bnf.fr / Bibliothèque nationale de France.
 
 level.training = Training
 level.normal = Normal
