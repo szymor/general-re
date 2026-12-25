@@ -1,23 +1,34 @@
 #pragma once
+#include <functional>
 #include <string>
 
-#include "engine/state.h"
+#include "engine/orders.h"
 
 namespace general {
 
 // What the buttons of the game window do and show, without the window.
 
+// Someone who gives orders. In a network game, everything done here is also `sent`.
+struct Player {
+  GameState& state;
+  int country;
+  std::function<void(const Command&)> sent{};
+
+  OrderResult give(const Order& order) const;
+  bool name(int general, const std::string& name) const;
+};
+
 // During a human's turn, soldiers at home wait without a post, where they can be moved or
 // dismissed. finishTurn() sends them back to home defence.
-void gatherSoldiers(GameState& state, int country);
+void gatherSoldiers(const Player& player);
 int soldiersAtHome(const GameState& state, int country);
 
 // Gives a general an order. Soldiers of a border he leaves go home.
-bool orderGeneral(GameState& state, int country, int slot, Duty duty, int target);
-bool dismissGeneral(GameState& state, int country, int slot);
-void restAllGenerals(GameState& state, int country);
+bool orderGeneral(const Player& player, int slot, Duty duty, int target);
+bool dismissGeneral(const Player& player, int slot);
+void restAllGenerals(const Player& player);
 // Sets the size of the army at a border, divided evenly into the three types.
-bool setArmy(GameState& state, int country, int target, int soldiers);
+bool setArmy(const Player& player, int target, int soldiers);
 
 // Most people who can be recruited so that their wages can be paid from the money left and
 // half of the coming harvest (the > button).

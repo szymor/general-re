@@ -1,5 +1,6 @@
 #include "client/ui/theme.h"
 
+#include <wx/modalhook.h>
 #include <wx/dcbuffer.h>
 
 #include <algorithm>
@@ -61,8 +62,29 @@ wxArrayString wrapText(wxDC& dc, const wxString& text, int width) {
   return lines;
 }
 
-bool ask(wxWindow* parent, const std::string& text) {
-  wxMessageDialog dialog(parent, w(text), wxTheApp->GetAppDisplayName(), wxYES_NO | wxICON_QUESTION);
+namespace {
+int modalDepth = 0;
+
+class DialogCounter : public wxModalDialogHook {
+protected:
+  int Enter(wxDialog*) override {
+    ++modalDepth;
+    return wxID_NONE;
+  }
+  void Exit(wxDialog*) override { --modalDepth; }
+};
+}  // namespace
+
+bool isModal() {
+  static DialogCounter counter;
+  static const bool registered = (counter.Register(), true);
+  return registered && modalDepth > 0;
+}
+ModalScope::ModalScope() { ++modalDepth; }
+ModalScope::~ModalScope() { --modalDepth; }
+
+bool ask(wxWindow* parent, const std::string& text, bool noIsDefault) {
+  wxMessageDialog dialog(parent, w(text), wxTheApp->GetAppDisplayName(), wxYES_NO | (noIsDefault ? wxNO_DEFAULT | wxICON_WARNING : wxICON_QUESTION));
   dialog.SetYesNoLabels(w(tr("yes")), w(tr("no")));
   return dialog.ShowModal() == wxID_YES;
 }

@@ -13,6 +13,7 @@
 #include "client/core/report.h"
 #include "client/core/session.h"
 #include "client/core/texts.h"
+#include "net/messages.h"
 #include "engine/economy.h"
 #include "engine/orders.h"
 #include "engine/save.h"
@@ -69,6 +70,7 @@ TEST(Texts, LanguagesHaveTheSameTextsAndPlaceholders) {
 
 TEST(Texts, EveryTextUsedByTheProgramExists) {
   const auto english = Texts::all("en");
+  for (int i = 0; i < net::kReasons; ++i) EXPECT_TRUE(english.count("refused.net." + std::to_string(i))) << i;
   static const std::regex use(R"re(\btr\("([a-z_.0-9]+)"[,)])re");
   int found = 0;
   for (const auto& entry : std::filesystem::recursive_directory_iterator(CLIENT_SOURCE)) {
@@ -93,20 +95,20 @@ TEST(ClientOrders, PoolFollowsGenerals) {
   c.soldiers = c.unassignedSoldiers = 100;
   const int slot = generalSlot(1, 0), enemy = firstNeighbour(s, 1);
   s.general(slot).owner = 1;
-  ASSERT_TRUE(orderGeneral(s, 1, slot, Duty::Attack, enemy));
-  ASSERT_TRUE(setArmy(s, 1, enemy, 70));
+  ASSERT_TRUE(orderGeneral({s, 1}, slot, Duty::Attack, enemy));
+  ASSERT_TRUE(setArmy({s, 1}, enemy, 70));
   EXPECT_EQ(s.relation(1, enemy).troops, (Troops{24, 23, 23}));
   EXPECT_EQ(soldiersAtHome(s, 1), 30);
-  EXPECT_FALSE(setArmy(s, 1, enemy, 101));
+  EXPECT_FALSE(setArmy({s, 1}, enemy, 101));
   // His soldiers go home when he leaves the border.
-  ASSERT_TRUE(orderGeneral(s, 1, slot, Duty::Rest, 0));
+  ASSERT_TRUE(orderGeneral({s, 1}, slot, Duty::Rest, 0));
   EXPECT_EQ(soldiersAtHome(s, 1), 100);
-  ASSERT_TRUE(orderGeneral(s, 1, slot, Duty::Attack, enemy));
-  ASSERT_TRUE(setArmy(s, 1, enemy, 70));
+  ASSERT_TRUE(orderGeneral({s, 1}, slot, Duty::Attack, enemy));
+  ASSERT_TRUE(setArmy({s, 1}, enemy, 70));
   // The same order again keeps them.
-  ASSERT_TRUE(orderGeneral(s, 1, slot, Duty::Attack, enemy));
+  ASSERT_TRUE(orderGeneral({s, 1}, slot, Duty::Attack, enemy));
   EXPECT_EQ(soldiersAtHome(s, 1), 30);
-  ASSERT_TRUE(dismissGeneral(s, 1, slot));
+  ASSERT_TRUE(dismissGeneral({s, 1}, slot));
   EXPECT_EQ(soldiersAtHome(s, 1), 100);
 }
 

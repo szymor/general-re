@@ -2,6 +2,7 @@
 #include <memory>
 
 #include "ai/script_host.h"
+#include "client/core/network.h"
 #include "client/core/records.h"
 #include "client/core/session.h"
 #include "client/ui/theme.h"
@@ -16,7 +17,7 @@ public:
   Settings settings;
   HallOfFame hall;
   ScriptLibrary library;
-  std::unique_ptr<Session> session;
+  std::shared_ptr<Session> session;  // in a network game, the client's
 
   void showStart();
   void showNewGame();
@@ -38,6 +39,19 @@ public:
   bool canContinue() const;
   void leaveGame();
   void applySettings();
+  // Playing over a network. `network` exists from the connection page until leaveNetwork().
+  std::unique_ptr<NetworkClient> network;
+  std::string chatDraft;  // survives a change of page
+  bool isNetworkGame() const { return network && session && session == network->session; }
+  void showConnect(const std::string& note = {});
+  void showRoomOptions(bool newRoom);
+  void showNetwork();  // the page that fits the client's stage
+  void connectTo(const net::Address& address);
+  std::optional<Ticket> savedTicket() const;
+  void returnToGame();
+  void leaveRoom();
+  void leaveNetwork();
+
   // Computer players of a new game use this script.
   std::string computerScript() const;
   Rules rules() const;
@@ -46,12 +60,16 @@ public:
 
 private:
   void showPage(wxWindow* page);
+  void networkChanged(NetworkClient::Change change);
+  std::string knownFingerprint(const net::Address& address) const;
   void autosave();
   bool mayLeave();
   wxString gamesFolder() const;
   void loadFrom(const std::string& path);
   void showBack();  // the game if one is running, or the start page
   wxWindow* page_ = nullptr;
+  wxTimer networkTimer_;
+  bool focusLater_ = false;
 };
 
 }  // namespace general::ui

@@ -9,33 +9,45 @@
 
 namespace general {
 
-void gatherSoldiers(GameState& state, int country) { apply(state, country, {OrderType::SetTroops, {country, 0, 0, 0}}); }
+OrderResult Player::give(const Order& order) const {
+  const auto result = apply(state, country, order);
+  if (result == OrderResult::Ok && sent) sent({order});
+  return result;
+}
+
+bool Player::name(int general, const std::string& name) const {
+  if (!nameGeneral(state, country, general, name)) return false;
+  if (sent) sent({{}, general, name});
+  return true;
+}
+
+void gatherSoldiers(const Player& p) { p.give({OrderType::SetTroops, {p.country, 0, 0, 0}}); }
 
 int soldiersAtHome(const GameState& state, int country) {
   return state.country(country).unassignedSoldiers + total(state.relation(country, country).troops);
 }
 
-bool orderGeneral(GameState& state, int country, int slot, Duty duty, int target) {
-  const int old = slot >= 1 && slot <= kMaxGenerals ? state.general(slot).target : 0;
-  if (apply(state, country, {OrderType::SetGeneral, {slot, static_cast<int>(duty), target}}) != OrderResult::Ok) return false;
-  if (old != 0 && old != country && state.relation(country, old).general == 0) setArmy(state, country, old, 0);
+bool orderGeneral(const Player& p, int slot, Duty duty, int target) {
+  const int old = slot >= 1 && slot <= kMaxGenerals ? p.state.general(slot).target : 0;
+  if (p.give({OrderType::SetGeneral, {slot, static_cast<int>(duty), target}}) != OrderResult::Ok) return false;
+  if (old != 0 && old != p.country && p.state.relation(p.country, old).general == 0) setArmy(p, old, 0);
   return true;
 }
 
-bool dismissGeneral(GameState& state, int country, int slot) {
-  const int old = slot >= 1 && slot <= kMaxGenerals ? state.general(slot).target : 0;
-  if (apply(state, country, {OrderType::DismissGeneral, {slot}}) != OrderResult::Ok) return false;
-  if (old != 0 && old != country) setArmy(state, country, old, 0);
+bool dismissGeneral(const Player& p, int slot) {
+  const int old = slot >= 1 && slot <= kMaxGenerals ? p.state.general(slot).target : 0;
+  if (p.give({OrderType::DismissGeneral, {slot}}) != OrderResult::Ok) return false;
+  if (old != 0 && old != p.country) setArmy(p, old, 0);
   return true;
 }
 
-void restAllGenerals(GameState& state, int country) {
-  for (int i = 0; i < kGeneralsPerCountry; ++i) orderGeneral(state, country, generalSlot(country, i), Duty::Rest, 0);
+void restAllGenerals(const Player& p) {
+  for (int i = 0; i < kGeneralsPerCountry; ++i) orderGeneral(p, generalSlot(p.country, i), Duty::Rest, 0);
 }
 
-bool setArmy(GameState& state, int country, int target, int soldiers) {
+bool setArmy(const Player& p, int target, int soldiers) {
   if (soldiers < 0) return false;
-  return apply(state, country, {OrderType::SetTroops, {target, (soldiers + 2) / 3, (soldiers + 1) / 3, soldiers / 3}}) == OrderResult::Ok;
+  return p.give({OrderType::SetTroops, {target, (soldiers + 2) / 3, (soldiers + 1) / 3, soldiers / 3}}) == OrderResult::Ok;
 }
 
 int payableRecruits(const GameState& state, int country, bool soldiers) {

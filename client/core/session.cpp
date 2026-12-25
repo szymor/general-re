@@ -78,7 +78,7 @@ std::vector<int> Session::fallenHumans() const {
 }
 
 void Session::beginTurn() {
-  if (current != 0) gatherSoldiers(state, current);
+  if (current != 0) gatherSoldiers(player());
 }
 
 Session::Step Session::endTurn(const ScriptLibrary& library) {

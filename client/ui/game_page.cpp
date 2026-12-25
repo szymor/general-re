@@ -1,5 +1,7 @@
 #include "client/ui/game_pages.h"
 
+#include <wx/numdlg.h>
+
 #include <algorithm>
 
 #include "client/core/orders.h"
@@ -12,9 +14,10 @@ namespace general::ui {
 GameState& TabPage::state() const { return game_.session().state; }
 int TabPage::me() const { return game_.session().current; }
 Country& TabPage::own() const { return state().country(me()); }
+Player TabPage::player() const { return game_.session().player(); }
 
 bool TabPage::give(const Order& order) {
-  const auto result = apply(state(), me(), order);
+  const auto result = player().give(order);
   if (result != OrderResult::Ok) tell(this, tr("refused." + std::to_string(static_cast<int>(result))));
   game_.refresh();
   return result == OrderResult::Ok;
@@ -63,18 +66,30 @@ wxWindow* makeGamePage(MainFrame& frame) { return new GamePage(frame); }
 GamePage::GamePage(MainFrame& frame) : Page(&frame), frame_(frame), timer_(this), started_(wxGetUTCTime()) {
   auto* all = new wxBoxSizer(wxVERTICAL);
   auto* book = new wxBoxSizer(wxVERTICAL);
-  for (auto* make : {makeInformationTab, makeEconomyTab, makeScienceTab, makeBordersTab, makeGeneralsTab}) {
-    pages_.push_back(make(this, *this));
-    pages_.back()->Hide();
-    book->Add(pages_.back(), 1, wxEXPAND);
+  const bool network = frame.isNetworkGame();
+  std::vector<std::string> names;
+  const auto tab = [&](const std::string& topic, TabPage* page) {
+    pages_.push_back(page);
+    page->Hide();
+    book->Add(page, 1, wxEXPAND);
+    names.push_back(tr("tab." + topic));
+    topics_.push_back(topic);
+  };
+  tab("information", makeInformationTab(this, *this));
+  // In a network game, somebody whose country has fallen may stay and watch.
+  if (session().state.country(session().current).alive) {
+    tab("economy", makeEconomyTab(this, *this));
+    tab("science", makeScienceTab(this, *this));
+    tab("borders", makeBordersTab(this, *this));
+    tab("generals", makeGeneralsTab(this, *this));
   }
+  if (network) tab("players", makePlayersTab(this, *this, company_));
   auto* top = new wxBoxSizer(wxHORIZONTAL);
-  tabs_ = new Tabs(this, {tr("tab.information"), tr("tab.economy"), tr("tab.science"), tr("tab.borders"), tr("tab.generals")}, [this](int index) {
+  tabs_ = new Tabs(this, names, [this](int index) {
     for (std::size_t i = 0; i < pages_.size(); ++i) pages_[i]->Show(static_cast<int>(i) == index);
     pages_[static_cast<std::size_t>(index)]->refresh();
     frame_.settings.set("tab", index);
-    static const char* const kTopics[] = {"information", "economy", "science", "borders", "generals"};
-    frame_.helpTopic = kTopics[index];
+    frame_.helpTopic = topics_[static_cast<std::size_t>(index)] == "players" ? "network" : topics_[static_cast<std::size_t>(index)];
     Layout();
   });
   top->Add(tabs_, 0, wxALIGN_BOTTOM);
@@ -84,9 +99,10 @@ GamePage::GamePage(MainFrame& frame) : Page(&frame), frame_(frame), timer_(this)
     b->setInk(ink);
     b->SetToolTip(w(tr(tip)));
     top->Add(b, 0, wxLEFT | wxALIGN_CENTRE_VERTICAL, FromDIP(6));
+    return b;
   };
-  button("game.next", "game.next.tip", Icon::Next, [this] { finish(); }, colour::good);
-  button("game.pass", "game.pass.tip", Icon::Computer, [this] { pass(); }, colour::ink);
+  next_ = button("game.next", "game.next.tip", Icon::Next, [this] { finish(); }, colour::good);
+  pass_ = button("game.pass", "game.pass.tip", Icon::Computer, [this] { pass(); }, colour::ink);
   button("help", "game.help.tip", Icon::Help, [this] {
     frame_.showHelp(frame_.helpTopic);
   }, colour::accent);
@@ -112,13 +128,56 @@ GamePage::GamePage(MainFrame& frame) : Page(&frame), frame_(frame), timer_(this)
   all->Add(status, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM | wxTOP, FromDIP(6));
   SetSizer(all);
   Bind(wxEVT_TIMER, [this](wxTimerEvent&) {
-    const long s = wxGetUTCTime() - started_;
-    time_->set(u(wxString::Format("%ld:%02ld", s / 60, s % 60)));
+    showTime();
   });
   timer_.Start(1000);
-  time_->set("0:00");
+  if (network) time_->SetToolTip(w(tr("status.time.net")));
+  showTime();
   refresh();
+  if (network) showTurn();
   tabs_->select(frame.settings.flag("remember_tab", false) ? frame.settings.number("tab", 0) : 0);
+}
+
+void GamePage::showTime() {
+  if (frame_.isNetworkGame()) {
+    const auto& client = *frame_.network;
+    if (client.isLost()) return time_->set(tr("net.lost.short"), colour::bad);
+    if (client.turn.processing) return time_->set(tr("net.processing"), colour::accent);
+    if (client.turn.paused) return time_->set(tr("net.paused"), colour::accent);
+    if (client.turn.limited) return time_->set(clockText(client.secondsLeft()), client.secondsLeft() < 30 ? colour::bad : colour::ink);
+  }
+  time_->set(clockText(static_cast<int>(wxGetUTCTime() - started_)));
+}
+
+void GamePage::showTurn() {
+  const auto& client = *frame_.network;
+  const bool alive = session().state.country(session().current).alive, finished = client.hasFinished();
+  next_->setLabel(tr(finished ? "net.take.back" : "game.next"));
+  next_->Enable(alive && !client.isLost() && !client.turn.processing);
+  pass_->Enable(alive && !client.isLost() && !client.turn.processing && !finished);
+  // Orders are over until the turn is taken back.
+  for (std::size_t i = 1; i + 1 < pages_.size(); ++i) pages_[i]->Enable(!finished && !client.turn.processing);
+  company_->refreshPlayers();
+  showTime();
+  Layout();
+}
+
+bool GamePage::isWriting() const { return company_ != nullptr && company_->isWriting(); }
+void GamePage::write() {
+  go(static_cast<int>(pages_.size()) - 1);
+  company_->write();
+}
+
+void GamePage::changed(NetworkClient::Change change) {
+  using Change = NetworkClient::Change;
+  if (change == Change::Chat) {
+    company_->refreshChat();
+    if (tabs_->selected() != static_cast<int>(pages_.size()) - 1) tabs_->mark(static_cast<int>(pages_.size()) - 1);
+    return;
+  }
+  if (change == Change::Corrected) refresh();
+  if (change == Change::Room) pages_.back()->refresh();
+  showTurn();
 }
 
 void GamePage::refresh() {
@@ -136,6 +195,7 @@ void GamePage::refresh() {
 }
 
 void GamePage::finish() {
+  if (frame_.isNetworkGame() && frame_.network->hasFinished()) return frame_.endTurn();
   const auto& s = session().state;
   const auto& c = s.country(session().current);
   if (c.sown == 0 && sowable(c) > 0 && !ask(this, tr("ask.sow"))) return go(1);
@@ -144,6 +204,10 @@ void GamePage::finish() {
 }
 
 void GamePage::pass() {
+  if (frame_.isNetworkGame()) {
+    if (ask(this, tr("ask.pass", scriptTitle(frame_.network->room.options.script)))) frame_.network->pass();
+    return;
+  }
   if (!ask(this, tr("ask.pass", scriptTitle(frame_.computerScript())))) return;
   std::string error;
   {
@@ -200,7 +264,7 @@ public:
 
     auto* buttons = new wxBoxSizer(wxHORIZONTAL);
     buttons->Add(new Button(this, tr("start.options"), Icon::Options, [this] { game_.frame().showOptions(); }), 0, wxRIGHT, FromDIP(kGap));
-    buttons->Add(new Button(this, tr("game.save"), Icon::Save, [this] { game_.frame().saveGame(); }), 0);
+    if (!game_.frame().isNetworkGame()) buttons->Add(new Button(this, tr("game.save"), Icon::Save, [this] { game_.frame().saveGame(); }), 0);
     all->Add(buttons, 0);
     SetSizer(all);
 
@@ -325,7 +389,7 @@ public:
     }, [this](int) { return tr("economy.idle", own().idleScientists); });
     unsoldiers_ = add("economy.unsoldiers", [this](int n) {
       if (ask(this, tr("ask.unsoldiers", n))) {
-        gatherSoldiers(state(), me());
+        gatherSoldiers(player());
         give({OrderType::DismissSoldiers, {n}});
       }
     }, [this](int) { return tr("economy.home", soldiersAtHome(state(), me())); });
@@ -451,7 +515,7 @@ public:
     idle_ = new Label(this, "", 1.2, true);
     bottom->Add(idle_, 1, wxALIGN_CENTRE_VERTICAL);
     auto* none = new Button(this, tr("science.none"), Icon::Rest, [this] {
-      for (int k = 0; k < kSciences; ++k) apply(state(), me(), {OrderType::SetScientists, {k, 0}});
+      for (int k = 0; k < kSciences; ++k) player().give({OrderType::SetScientists, {k, 0}});
       game_.refresh();
     });
     none->SetToolTip(w(tr("science.none.tip")));
@@ -485,7 +549,7 @@ private:
   int most(int k) const { return own().idleScientists + own().sciences[static_cast<std::size_t>(k)].scientists; }
   void assign(int k, int n, bool typed = false) {
     n = std::min(n, most(k));
-    apply(state(), me(), {OrderType::SetScientists, {k, n}});
+    player().give({OrderType::SetScientists, {k, n}});
     // An empty field stays empty while the player is typing.
     const bool empty = typed && panels_[static_cast<std::size_t>(k)].field->GetValue().empty();
     game_.refresh();
@@ -508,5 +572,55 @@ private:
 TabPage* makeInformationTab(wxWindow* parent, GamePage& game) { return new InformationTab(parent, game); }
 TabPage* makeEconomyTab(wxWindow* parent, GamePage& game) { return new EconomyTab(parent, game); }
 TabPage* makeScienceTab(wxWindow* parent, GamePage& game) { return new ScienceTab(parent, game); }
+
+// --- Players ---
+
+namespace {
+
+class PlayersTab : public TabPage {
+public:
+  PlayersTab(wxWindow* parent, GamePage& game, Company*& company) : TabPage(parent, game) {
+    auto* all = new wxBoxSizer(wxVERTICAL);
+    company = company_ = new Company(this, game.frame());
+    all->Add(company_, 1, wxEXPAND | wxBOTTOM, FromDIP(kGap));
+    auto* row = new wxBoxSizer(wxHORIZONTAL);
+    const auto button = [&](const char* key, Icon icon, std::function<void()> action) {
+      buttons_.push_back(new Button(this, tr(key), icon, std::move(action)));
+      row->Add(buttons_.back(), 0, wxRIGHT, FromDIP(kGap));
+    };
+    button("room.remove", Icon::Exit, [this] {
+      auto& client = *game_.frame().network;
+      const int id = company_->selectedPlayer();
+      const auto* p = client.player(id);
+      if (p == nullptr || id == client.me) return tell(this, tr("room.remove.choose"));
+      if (ask(this, tr("room.remove.ask", p->name) + "\n\n" + tr("room.remove.game"))) client.removePlayer(id);
+    });
+    button("room.set.minutes", Icon::Options, [this] {
+      auto& client = *game_.frame().network;
+      const long n = wxGetNumberFromUser(w(tr("room.set.minutes.text")), "", w(tr("title")), client.room.options.minutes, 0, net::kMostMinutes, this);
+      if (n >= 0) client.setTurnLength(static_cast<int>(n));
+    });
+    button("room.end", Icon::Flag, [this] {
+      if (ask(this, tr("room.end.ask"))) game_.frame().network->endGame();
+    });
+    all->Add(row, 0);
+    SetSizer(all);
+    company_->refreshChat();
+  }
+
+  void refresh() override {
+    company_->refreshPlayers();
+    for (auto* b : buttons_) b->Show(game_.frame().network->isHost());
+    Layout();
+  }
+
+private:
+  Company* company_;
+  std::vector<Button*> buttons_;
+};
+
+}  // namespace
+
+TabPage* makePlayersTab(wxWindow* parent, GamePage& game, Company*& company) { return new PlayersTab(parent, game, company); }
 
 }  // namespace general::ui

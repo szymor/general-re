@@ -1,0 +1,12 @@
+add_library(general_server_core STATIC room.cpp server.cpp)
+target_link_libraries(general_server_core PUBLIC general_net general_ai PRIVATE general_warnings)
+add_executable(general-server main.cpp)
+target_compile_definitions(general-server PRIVATE GENERAL_VERSION="${PROJECT_VERSION}")
+target_link_libraries(general-server PRIVATE general_server_core general_warnings)
+
+include(GNUInstallDirs)
+install(TARGETS general-server RUNTIME COMPONENT server)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  configure_file(general-server.service general-server.service @ONLY)
+  install(FILES ${CMAKE_CURRENT_BINARY_DIR}/general-server.service DESTINATION lib/systemd/system COMPONENT server)
+endif()

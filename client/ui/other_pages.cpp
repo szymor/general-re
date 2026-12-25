@@ -180,7 +180,16 @@ GameOverPage::GameOverPage(MainFrame& frame) : Page(&frame) {
     label->SetMinSize(FromDIP(wxSize(-1, height)));
     card->body()->Add(label, 0, wxEXPAND | wxALL, FromDIP(8));
   };
-  if (human) {
+  if (frame.isNetworkGame()) {
+    const bool own = won != 0 && won == frame.session->current, stopped = frame.network->stopped;
+    line(tr(own ? "over.won" : stopped ? "over.stopped" : s.outcome == Outcome::Draw ? "over.draw" : "over.lost"), 2.0, own || stopped ? colour::good : colour::bad, 40);
+    line(own ? tr("over.won.text", s.country(won).ruler, countryName(s, won))
+         : stopped ? tr("over.stopped.text")
+         : human ? tr("over.winner.human", s.country(won).ruler, countryName(s, won))
+         : won != 0 ? tr("over.winner", countryName(s, won))
+         : s.outcome == Outcome::Draw ? tr("over.draw.text", kLastYear) : tr("over.lost.text"), 1.2, colour::ink, 80);
+    if (human) line(tr(own ? "over.score" : "over.score.winner", score(s, won)), 1.3, colour::navy, 54);
+  } else if (human) {
     line(tr("over.won"), 2.0, colour::good, 40);
     line(tr("over.won.text", s.country(won).ruler, countryName(s, won)), 1.2, colour::ink, 80);
     line(tr("over.silence"), 1.0, colour::quiet, 90);
@@ -198,7 +207,7 @@ GameOverPage::GameOverPage(MainFrame& frame) : Page(&frame) {
   left->Add(last, 1, wxEXPAND | wxBOTTOM, FromDIP(kGap));
   auto* buttons = new wxBoxSizer(wxHORIZONTAL);
   buttons->Add(new Button(this, tr("graphs"), Icon::Graph, [&frame] { frame.showGraphs(); }), 0, wxRIGHT, FromDIP(kGap));
-  buttons->Add(new Button(this, tr("start.hall"), Icon::Table, [&frame] { frame.showHall(); }), 0, wxRIGHT, FromDIP(kGap));
+  if (!frame.isNetworkGame()) buttons->Add(new Button(this, tr("start.hall"), Icon::Table, [&frame] { frame.showHall(); }), 0, wxRIGHT, FromDIP(kGap));
   buttons->AddStretchSpacer();
   buttons->Add(new Button(this, tr("over.menu"), Icon::Next, [&frame] { frame.leaveGame(); }), 0);
   left->Add(buttons, 0, wxEXPAND);
@@ -312,7 +321,7 @@ void GraphDialog::saveTable() {
 
 HelpDialog::HelpDialog(wxWindow* parent, const std::string& topic)
     : wxDialog(parent, wxID_ANY, w(tr("help")), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER) {
-  static const std::vector<std::string> kTopics{"start", "information", "economy", "science", "borders", "generals", "battles", "score", "hotseat"};
+  static const std::vector<std::string> kTopics{"start", "information", "economy", "science", "borders", "generals", "battles", "score", "hotseat", "network"};
   auto* page = fillDialog(this, wxSize(880, 600));
   auto* row = new wxBoxSizer(wxHORIZONTAL);
   auto* card = new Card(page, tr("help.topics"));

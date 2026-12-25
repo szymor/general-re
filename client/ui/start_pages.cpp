@@ -10,8 +10,6 @@
 namespace general::ui {
 namespace {
 
-const char* const kCountries[] = {"russia", "germany", "france", "usa", "india", "australia", "england", "china", "pakistan", "iraq",
-                                  "brazil", "argentina", "vietnam", "poland", "italy", "spain", "japan", "canada", "mexico", "turkey"};
 constexpr int kRulers = 11;
 
 std::uint32_t randomSeed() { return std::random_device{}(); }
@@ -32,13 +30,11 @@ std::string scriptTitle(const std::string& script) { return Texts::get().has("ai
 StartPage::StartPage(MainFrame& frame) : Page(&frame) {
   auto* menu = new wxBoxSizer(wxVERTICAL);
   menu->AddStretchSpacer(3);
-  const auto entry = [&](const char* key, Icon icon, std::function<void()> action, bool enabled = true) {
+  const auto entry = [&](const char* key, Icon icon, std::function<void()> action) {
     auto* button = new Button(this, tr(key), icon, std::move(action), Button::Look::Menu);
-    button->Enable(enabled);
     menu->Add(button, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
   };
-  // Playing over a network comes with the server.
-  entry("start.network", Icon::Globe, {}, false);
+  entry("start.network", Icon::Globe, [&frame] { frame.showConnect(); });
   if (frame.canContinue()) entry("start.continue", Icon::Next, [&frame] { frame.continueGame(); });
   entry("start.new", Icon::Flag, [&frame] { frame.showNewGame(); });
   entry("start.load", Icon::Folder, [&frame] { frame.loadGame(); });
@@ -189,7 +185,7 @@ GameSetup NewGamePage::setup() const {
   g.rules = frame_.rules();
   g.seed = seed_;
   for (int i = 0; i < countries_->value(); ++i)
-    g.players.push_back({std::string("#") + kCountries[i], i < humans_->value() ? Controller::Human : Controller::Computer, frame_.computerScript()});
+    g.players.push_back({std::string("#") + kCountryNames[i], i < humans_->value() ? Controller::Human : Controller::Computer, frame_.computerScript()});
   return g;
 }
 

@@ -25,7 +25,13 @@ void drawIcon(wxGraphicsContext& gc, Icon icon, const wxRect2DDouble& area, cons
 // Splits a text into lines no wider than `width`; \n always starts a new one.
 wxArrayString wrapText(wxDC& dc, const wxString& text, int width);
 
-bool ask(wxWindow* parent, const std::string& text);
+// Whether a dialog or a menu is open, whose code would not survive a change of page.
+bool isModal();
+struct ModalScope {
+  ModalScope();
+  ~ModalScope();
+};
+bool ask(wxWindow* parent, const std::string& text, bool noIsDefault = false);
 void tell(wxWindow* parent, const std::string& text);
 
 // Base of the window's pages: the sky-coloured background.

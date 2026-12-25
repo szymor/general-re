@@ -319,6 +319,7 @@ int Tabs::tabAt(int x) const {
 void Tabs::select(int index) {
   if (index < 0 || index >= static_cast<int>(names_.size())) return;
   selected_ = index;
+  if (marked_ == index) marked_ = -1;
   Refresh();
   if (chosen_) chosen_(index);
 }
@@ -333,6 +334,11 @@ void Tabs::draw(wxDC& dc, wxGraphicsContext& gc) {
     gc.SetPen(on && HasFocus() ? colour::accent : colour::line);
     gc.SetBrush(on ? colour::paper : hover_ && static_cast<int>(i) == under_ ? wxColour(236, 232, 220) : wxColour(214, 212, 204));
     gc.DrawRoundedRectangle(x + 1, on ? 1 : FromDIP(4), ends_[i] - x - FromDIP(3), height + FromDIP(8), FromDIP(5));
+    if (static_cast<int>(i) == marked_ && !on) {
+      gc.SetPen(*wxTRANSPARENT_PEN);
+      gc.SetBrush(colour::bad);
+      gc.DrawEllipse(ends_[i] - FromDIP(13), FromDIP(8), FromDIP(7), FromDIP(7));
+    }
     x = ends_[i];
   }
   gc.Flush();
@@ -431,6 +437,10 @@ void Table::setRows(std::vector<std::vector<TableCell>> rows) {
 }
 
 void Table::select(int row) {
+  if (row == -1 && selected_ != -1) {  // nothing
+    selected_ = -1;
+    return Refresh();
+  }
   if (!selectable_ || row < 0 || row >= static_cast<int>(rows_.size())) return;
   const bool changed = row != selected_;
   selected_ = row;
@@ -709,7 +719,7 @@ void MapView::render(int side) {
       if (seen && !old_.empty()) {
         // Land that changed hands last year shows stripes of the former owner.
         const int before = old_[static_cast<std::size_t>((y * n / side) * n + x * n / side)];
-        if (before != c && (x + y) % stripe < stripe / 3) ink = countryColour(before);
+        if (before != 0 && before != c && (x + y) % stripe < stripe / 3) ink = countryColour(before);
       }
       bool border = false, strong = false;
       const int reach = seen && c == highlight_ ? 2 * edge : edge;

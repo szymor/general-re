@@ -84,7 +84,7 @@ public:
     orders_ = new Button(this, tr("borders.order"), Icon::Flag, [this] { if (generals_->selected() >= 0) menu(generals_->selected()); });
     side->Add(orders_, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
     rest_ = new Button(this, tr("borders.rest.all"), Icon::Rest, [this] {
-      restAllGenerals(state(), me());
+      restAllGenerals(player());
       game_.refresh();
     });
     side->Add(rest_, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
@@ -181,7 +181,7 @@ private:
     const auto* g = chosen();
     if (g == nullptr || g->duty != Duty::Attack) return;
     const int most = soldiersAtHome(state(), me()) + total(state().relation(me(), g->target).troops);
-    setArmy(state(), me(), g->target, std::min(n, most));
+    setArmy(player(), g->target, std::min(n, most));
     const bool over = n > most;
     game_.refresh();
     if (typing && !over) {
@@ -203,15 +203,18 @@ private:
       if (c != me() && state().relation(me(), c).neighbour) menu.Append(On + c, w(tr("duty.on", countryName(state(), c))));
     menu.AppendSeparator();
     menu.Append(Dismiss, w(tr("borders.dismiss")));
-    const int choice = GetPopupMenuSelectionFromUser(menu);
+    const int choice = [&] {
+      const ModalScope open;
+      return GetPopupMenuSelectionFromUser(menu);
+    }();
     if (choice == wxID_NONE) return;
     if (choice == Dismiss) {
       if (!ask(this, tr("ask.dismiss", generalName(state(), slot)))) return;
-      dismissGeneral(state(), me(), slot);
+      dismissGeneral(player(), slot);
     } else if (choice > On) {
-      orderGeneral(state(), me(), slot, Duty::Attack, choice - On);
+      orderGeneral(player(), slot, Duty::Attack, choice - On);
     } else {
-      orderGeneral(state(), me(), slot, choice == Rest ? Duty::Rest : choice == Study ? Duty::Study : Duty::Defend, choice == Defend ? me() : 0);
+      orderGeneral(player(), slot, choice == Rest ? Duty::Rest : choice == Study ? Duty::Study : Duty::Defend, choice == Defend ? me() : 0);
     }
     game_.refresh();
   }
@@ -286,7 +289,7 @@ private:
       if (state().general(generalSlot(me(), i)).owner == 0) slot = generalSlot(me(), i);
     if (!give({OrderType::HireGeneral, {age_->value(), skill_->value(), grade_->value(), speed_->value()}})) return;
     const auto name = u(name_->GetValue().Trim().Trim(false));
-    if (!name.empty()) nameGeneral(state(), me(), slot, name);
+    if (!name.empty()) player().name(slot, name);
     name_->Clear();
     tell(this, tr("hire.done", generalName(state(), slot)));
   }

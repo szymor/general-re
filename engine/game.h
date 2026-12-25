@@ -9,6 +9,11 @@ namespace general {
 
 inline constexpr int kMinWidth = 50, kMaxWidth = 100;
 
+// The usual names, in the order of countries. A name that starts with # is translated.
+inline constexpr const char* kCountryNames[kMaxCountries] = {
+    "russia", "germany", "france", "usa", "india", "australia", "england", "china", "pakistan", "iraq",
+    "brazil", "argentina", "vietnam", "poland", "italy", "spain", "japan", "canada", "mexico", "turkey"};
+
 struct PlayerSetup {
   std::string name;  // of the country
   Controller controller = Controller::Computer;

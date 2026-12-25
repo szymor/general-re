@@ -1,6 +1,6 @@
 # Porting plan: The General
 
-Status: stages 1 to 4 finished ([mechanics](mechanics.md), [bugs](bugs.md), [engine](engine.md), [computer player API](ai-api.md), [client](client.md)). Stage 5 is in progress, following the approved [network design](network.md).
+Status: stages 1 to 4 finished ([mechanics](mechanics.md), [bugs](bugs.md), [engine](engine.md), [computer player API](ai-api.md), [client](client.md)). Stage 5 is built ([design](network.md), [server guide](server.md)) and waits for its gate, a game over the internet.
 Requirements come from [port.md](port.md) and our discussion. Where the two differ, this file records the later decision.
 
 ## 1. Decisions
@@ -84,6 +84,7 @@ Each stage ends with something you can check. **Gate** means I stop for your app
 - **Gate first:** a detailed protocol document, based on section 5.
 - Server, lobby, chat, turn timer, reconnection, host controls.
 - Tests with several clients, lost connections, malformed messages, and IPv4 and IPv6.
+- **Gate at the end:** you put a server on your VPS and play with someone.
 
 ### Stage 6: Resources
 - Work through section 6. It can start any time after stage 1 and does not block the other stages.

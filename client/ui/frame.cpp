@@ -10,6 +10,7 @@
 #include "client/core/orders.h"
 #include "client/core/texts.h"
 #include "client/ui/game_pages.h"
+#include "client/ui/network_pages.h"
 #include "engine/save.h"
 
 namespace general::ui {
@@ -42,7 +43,8 @@ MainFrame::MainFrame() : settings(dataPath("settings.txt")), hall(dataPath("hall
   });
   Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent& e) {
     if (e.CanVeto() && session && !mayLeave()) return e.Veto();
-    if (session && !session->isOver()) autosave();
+    if (network) leaveNetwork();
+    else if (session && !session->isOver()) autosave();
     if (!IsMaximized() && !IsIconized()) {
       settings.set("width", ToDIP(GetClientSize()).x);
       settings.set("height", ToDIP(GetClientSize()).y);
@@ -52,8 +54,20 @@ MainFrame::MainFrame() : settings(dataPath("settings.txt")), hall(dataPath("hall
   });
   Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent& e) {
     if (e.GetKeyCode() == WXK_F1) showHelp(helpTopic);
-    else if (e.GetKeyCode() == 'S' && e.CmdDown() && session && session->current != 0) saveGame();
+    else if (e.GetKeyCode() == 'S' && e.CmdDown() && session && !isNetworkGame() && session->current != 0) saveGame();
     else e.Skip();
+  });
+  // News from the server waits while something is open that would not survive a new page: a
+  // dialog, a menu or a slider being moved. The connection itself does not depend on this.
+  networkTimer_.Bind(wxEVT_TIMER, [this](wxTimerEvent&) {
+    if (network && !isModal() && wxWindow::GetCapture() == nullptr) network->process();
+  });
+  networkTimer_.Start(50);
+  Bind(wxEVT_ACTIVATE, [this](wxActivateEvent& e) {
+    e.Skip();
+    if (!e.GetActive() || !focusLater_ || page_ == nullptr) return;
+    focusLater_ = false;
+    page_->SetFocus();
   });
   showStart();
   Centre();
@@ -87,7 +101,9 @@ void MainFrame::showPage(wxWindow* page) {
   page->Layout();
   page->Show();
   if (old != nullptr) old->Destroy();
-  page->SetFocus();
+  // A new year must not pull the window in front of what the player is doing meanwhile.
+  focusLater_ = !IsActive();
+  if (!focusLater_) page->SetFocus();
 }
 
 void MainFrame::showStart() { showPage(new StartPage(*this)); }
@@ -97,6 +113,7 @@ void MainFrame::showGame() { showPage(makeGamePage(*this)); }
 void MainFrame::showHall(int place) { showPage(new HallPage(*this, place)); }
 
 void MainFrame::showBack() {
+  if (network && network->stage() >= NetworkClient::Stage::Waiting) return showNetwork();
   if (!session) showStart();
   else if (session->isOver()) showGameOver();
   else showGame();
@@ -112,7 +129,7 @@ void MainFrame::showHelp(const std::string& topic) { HelpDialog(this, topic).Sho
 void MainFrame::showGameOver() { showPage(new GameOverPage(*this)); }
 
 void MainFrame::startGame(GameState state) {
-  session = std::make_unique<Session>(std::move(state));
+  session = std::make_shared<Session>(std::move(state));
   autosave();
   showTurn();
 }
@@ -125,6 +142,7 @@ void MainFrame::showTurn(bool handover) {
 }
 
 void MainFrame::endTurn() {
+  if (isNetworkGame()) return network->endTurn(!network->hasFinished());
   const auto step = [&] {
     const wxBusyCursor busy;
     return session->endTurn(library);
@@ -193,7 +211,7 @@ void MainFrame::loadGame() {
 
 void MainFrame::loadFrom(const std::string& path) {
   try {
-    session = std::make_unique<Session>(Session::loadFile(path));
+    session = std::make_shared<Session>(Session::loadFile(path));
   } catch (const std::exception& e) {
     return tell(this, tr("error.load", e.what()));
   }
@@ -201,17 +219,136 @@ void MainFrame::loadFrom(const std::string& path) {
 }
 
 bool MainFrame::mayLeave() {
+  if (isNetworkGame()) return network->stage() == NetworkClient::Stage::Over || !session->state.country(session->current).alive || ask(this, tr("net.leave.game"));
   if (session->isOver()) return true;
   if (settings.flag("save_on_exit", false) && session->current != 0) return saveGame() || ask(this, tr("game.leave.unsaved"));
   return ask(this, tr("game.leave"));
 }
 
 void MainFrame::leaveGame() {
+  if (isNetworkGame()) return leaveRoom();
   if (!mayLeave()) return;
   // What was ordered this year is kept in the automatic save.
   if (!session->isOver()) autosave();
   session.reset();
   showStart();
+}
+
+// --- Network ---
+
+void MainFrame::showConnect(const std::string& note) {
+  if (!network) {
+    network = std::make_unique<NetworkClient>();
+    network->onChange = [this](NetworkClient::Change c) { networkChanged(c); };
+  }
+  showPage(makeConnectPage(*this, note));
+}
+
+void MainFrame::showRoomOptions(bool newRoom) { showPage(makeRoomOptionsPage(*this, newRoom)); }
+
+void MainFrame::showNetwork() {
+  using Stage = NetworkClient::Stage;
+  switch (network->stage()) {
+    case Stage::Offline:
+    case Stage::Connecting: return showConnect();
+    case Stage::Lobby: return showPage(makeLobbyPage(*this));
+    case Stage::Waiting: return showPage(makeWaitingPage(*this));
+    case Stage::Playing: return showGame();
+    case Stage::Over: return showGameOver();
+  }
+}
+
+std::string MainFrame::knownFingerprint(const net::Address& address) const { return settings.text("server." + address.text(), ""); }
+
+void MainFrame::connectTo(const net::Address& address) { network->connect(address, knownFingerprint(address)); }
+
+std::optional<Ticket> MainFrame::savedTicket() const { return Ticket::parse(settings.text("net.ticket", "")); }
+
+void MainFrame::returnToGame() {
+  const auto ticket = savedTicket();
+  net::Address address;
+  if (!ticket || !net::Address::parse(ticket->address, address)) return;
+  network->resume(*ticket, knownFingerprint(address));
+  if (auto* view = dynamic_cast<NetworkView*>(page_)) view->changed(NetworkClient::Change::Room);
+}
+
+void MainFrame::leaveRoom() {
+  if (session && !mayLeave()) return;
+  // While the game runs, the ticket in the settings allows the player to come back.
+  // Those whose country has fallen have no place to come back to.
+  if (network->stage() != NetworkClient::Stage::Playing || (session && !session->state.country(session->current).alive)) settings.set("net.ticket", "");
+  session.reset();
+  network->leaveRoom();
+  showNetwork();
+}
+
+void MainFrame::leaveNetwork() {
+  if (network->stage() == NetworkClient::Stage::Waiting) settings.set("net.ticket", "");
+  if (network->stage() >= NetworkClient::Stage::Waiting) network->leaveRoom();
+  if (isNetworkGame()) session.reset();
+  network.reset();
+  showStart();
+}
+
+void MainFrame::networkChanged(NetworkClient::Change change) {
+  using Change = NetworkClient::Change;
+  using Stage = NetworkClient::Stage;
+  const auto forget = [&] { settings.set("net.ticket", ""); };
+  const auto reason = [](net::Reason r) { return tr("refused.net." + std::to_string(static_cast<int>(r))); };
+  switch (change) {
+    case Change::UnknownServer:
+      settings.set("server." + network->address().text(), network->serverFingerprint);
+      settings.write();
+      return;
+    case Change::WrongServer: {
+      const auto address = network->address();
+      const auto ticket = network->ticket();
+      if (!address.fingerprint.empty() || !ask(this, tr("net.wrong.server", address.text(), network->serverFingerprint), true))
+        return showConnect(tr("net.wrong.server.note"));
+      settings.set("server." + address.text(), network->serverFingerprint);
+      if (ticket) return network->resume(*ticket, network->serverFingerprint);
+      return network->connect(address, network->serverFingerprint);
+    }
+    case Change::Failed: return showConnect(tr("net.failed", network->address().text(), network->error));
+    case Change::Connected: return showNetwork();
+    case Change::Entered:
+      settings.set("net.ticket", network->ticket()->text());
+      settings.write();
+      if (network->stage() == Stage::Waiting) showNetwork();
+      return;
+    case Change::NewYear: {
+      const bool writing = dynamic_cast<GamePage*>(page_) != nullptr && static_cast<GamePage*>(page_)->isWriting();
+      session = network->session;
+      if (session->isOver()) return;  // the result follows at once
+      const bool fallen = std::any_of(session->events.begin(), session->events.end(), [&](const Event& e) {
+        return e.type == EventType::CountryDestroyed && e.other == session->current;
+      });
+      showGame();
+      if (!IsActive()) RequestUserAttention();
+      if (writing) static_cast<GamePage*>(page_)->write();
+      if (fallen) tell(this, tr("over.fallen", session->state.country(session->current).ruler, countryName(session->state, session->current)) + "\n\n" + tr("net.fallen"));
+      return;
+    }
+    case Change::GameOver:
+      forget();
+      session = network->session;
+      return showGameOver();
+    case Change::Refused:
+      if (network->refusal.request == net::Kind::Rejoin) {
+        forget();
+        session.reset();
+        showNetwork();
+      } else if (auto* view = dynamic_cast<NetworkView*>(page_)) {
+        view->changed(change);
+      }
+      return tell(this, reason(network->refusal.reason));
+    case Change::Left:
+      if (network->reason == net::Reason::Removed || network->reason == net::Reason::RoomClosed) forget();
+      session.reset();
+      return showConnect(reason(network->reason));
+    default:
+      if (auto* view = dynamic_cast<NetworkView*>(page_)) view->changed(change);
+  }
 }
 
 }  // namespace general::ui

@@ -57,6 +57,14 @@ int affordableGrain(const Country& c);
 // Names a general; an empty name restores the usual one. False if it is too long.
 bool nameGeneral(GameState& state, int country, int slot, const std::string& name);
 
+// An order, or if `general` is not 0, a name for that general: all a player can do.
+struct Command {
+  Order order{};
+  int general = 0;
+  std::string name{};
+};
+OrderResult execute(GameState& state, int country, const Command& command);
+
 // Ends a human player's turn: soldiers without a post join home defence, and every army is
 // divided evenly into the three types.
 void finishTurn(GameState& state, int country);

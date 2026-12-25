@@ -1,0 +1,41 @@
+# Installed by "cmake --install". Change options with: systemctl edit general-server
+[Unit]
+Description=Server for The General
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/general-server --data /var/lib/general
+Restart=on-failure
+RestartSec=5
+
+# A user without rights, made by systemd, who may write only to /var/lib/general.
+DynamicUser=yes
+StateDirectory=general
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+MemoryMax=1G
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

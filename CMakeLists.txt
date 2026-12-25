@@ -21,6 +21,8 @@ endif()
 
 add_subdirectory(engine)
 add_subdirectory(ai)
+add_subdirectory(net)
+add_subdirectory(server)
 add_subdirectory(client)
 add_subdirectory(tools/cli)
 if(GENERAL_BUILD_TESTS)

@@ -28,3 +28,11 @@ gtest_discover_tests(client_tests)
 add_test(NAME cli.play COMMAND general_cli --games 4 --countries 4 --ai standard,advanced)
 add_test(NAME cli.usage COMMAND general_cli --width 10)
 set_tests_properties(cli.usage PROPERTIES WILL_FAIL ON)
+
+add_executable(net_tests net_test.cpp)
+target_link_libraries(net_tests PRIVATE general_net general_ai general_warnings GTest::gtest_main)
+gtest_discover_tests(net_tests)
+
+add_executable(server_tests server_test.cpp)
+target_link_libraries(server_tests PRIVATE general_server_core general_client_core general_warnings GTest::gtest_main)
+gtest_discover_tests(server_tests)

@@ -14,8 +14,8 @@ add_custom_command(OUTPUT ${EMBEDDED}
 
 # Everything that can be tested without a window.
 add_library(general_client_core STATIC
-  core/files.cpp core/orders.cpp core/records.cpp core/report.cpp core/session.cpp core/texts.cpp ${EMBEDDED})
-target_link_libraries(general_client_core PUBLIC general_ai general_engine PRIVATE general_warnings)
+  core/files.cpp core/network.cpp core/orders.cpp core/records.cpp core/report.cpp core/session.cpp core/texts.cpp ${EMBEDDED})
+target_link_libraries(general_client_core PUBLIC general_ai general_engine general_net PRIVATE general_warnings)
 
 if(NOT GENERAL_BUILD_CLIENT)
   return()
@@ -27,7 +27,7 @@ if(NOT wxWidgets_FOUND)
 endif()
 
 add_executable(general WIN32 MACOSX_BUNDLE
-  ui/frame.cpp ui/game_page.cpp ui/main.cpp ui/other_pages.cpp ui/start_pages.cpp ui/theme.cpp ui/war_tabs.cpp ui/widgets.cpp)
+  ui/frame.cpp ui/game_page.cpp ui/main.cpp ui/network_pages.cpp ui/other_pages.cpp ui/start_pages.cpp ui/theme.cpp ui/war_tabs.cpp ui/widgets.cpp)
 target_compile_definitions(general PRIVATE GENERAL_VERSION="${PROJECT_VERSION}")
 if(TARGET wxWidgets::wxWidgets)
   target_link_libraries(general PRIVATE wxWidgets::wxWidgets)

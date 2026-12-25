@@ -171,6 +171,11 @@ bool nameGeneral(GameState& state, int country, int slot, const std::string& nam
   return true;
 }
 
+OrderResult execute(GameState& state, int country, const Command& command) {
+  if (command.general == 0) return apply(state, country, command.order);
+  return nameGeneral(state, country, command.general, command.name) ? OrderResult::Ok : OrderResult::Invalid;
+}
+
 void finishTurn(GameState& state, int country) {
   if (country < 1 || country > state.countryCount || !state.country(country).alive) return;
   auto& c = state.country(country);

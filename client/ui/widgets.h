@@ -99,6 +99,7 @@ public:
   Tabs(wxWindow* parent, const std::vector<std::string>& names, std::function<void(int)> chosen);
   void select(int index);
   int selected() const { return selected_; }
+  void mark(int index) { marked_ = index; Refresh(); }  // something new there; -1: nothing
 
 private:
   void draw(wxDC& dc, wxGraphicsContext& gc) override;
@@ -107,7 +108,7 @@ private:
   std::vector<wxString> names_;
   std::vector<int> ends_;
   std::function<void(int)> chosen_;
-  int selected_ = 0, under_ = -1;
+  int selected_ = 0, under_ = -1, marked_ = -1;
 };
 
 // A vertical bar with a percentage.

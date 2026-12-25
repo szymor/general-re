@@ -1,6 +1,6 @@
 # Network play
 
-Status: approved, with the recommended choice in every row of section 1. Being implemented.
+Status: implemented, with the recommended choice in every row of section 1. How to run a server: [server.md](server.md).
 
 One public server runs the games. Players only connect outwards to it, so they can be behind NAT, and use IPv4 or IPv6.
 
@@ -27,8 +27,9 @@ Found in the program (4.5h) unless noted.
 | Countries | Assigned at random; players do not choose `0x5179d0` | Same |
 | *Not neighbours* | Ignored below 10 countries, and below 15 if combined with *not in corner* | Same |
 | *Not in corner* | Ignored with fewer than 5 computer players | Same |
-| *At least 3 neighbours*, *random number of countries* | Options in the texts; their exact rules are not checked yet | Checked during implementation |
-| Turn length | In minutes; 0 means no limit. At the end the program presses *Next* `0x52d272` | Decision B |
+| *At least 3 neighbours*, *random number of countries* | Up to 10 maps are made until every country has 3 neighbours; otherwise the last one is used `0x5203bc`. The random number is 10 to 20 `0x5162b3` | Same |
+| Map size | Always 100 × 100 `0x516302` | 50 to 100, chosen by the host |
+| Turn length | 0 to 10 minutes, 3 unless changed; 0 means no limit. At the end the program presses *Next* `0x52d272` | Decision B |
 | Map | Whole map only in Training `0x525817`; network games are always Normal `0x5224f7`, `0x522743` | The server sends only a player's own land and that of the neighbours |
 | Faces | Hidden, because only the host had the right values (readme) | Shown, since the server knows them |
 | Cheating | The program looked for cheat tools and scrambled the game | Not needed: the server checks every order |
@@ -41,11 +42,15 @@ Found in the program (4.5h) unless noted.
 4. The server creates the map and assigns the countries.
 5. Everyone gives orders at the same time. *Next* ends a turn; it can be taken back while others are still busy. *Pass* lets the computer play the turn.
 6. When all have finished, or time is up, the server plays the computer countries, processes the year, saves the room, and sends each player their own report.
-7. At the end everyone gets the result and the graphs of all countries.
+7. At the end everyone gets the result, the whole map and the graphs of all countries.
 
 **Host.** Whoever created the room. The host sets options before the start, may change the turn length, remove players and end the game. If the host is gone for 5 minutes, the player who has been in the room longest takes over.
 
-**Room options.** Name, password, number of players, map size, countries, placement (section 2), turn length (none, or 1 to 60 minutes), computer players (from the scripts installed by the operator), *die after move*, *winner gets the people*. Network games follow the rules of Normal.
+**Room options.** Name, password, number of players, map size, countries, placement (section 2), turn length (none, or 1 to 60 minutes), computer players (from the scripts installed by the operator), *die after move*, *winner gets the people*. Network games follow the rules of Normal. They do not enter the Hall of Fame.
+
+Placement conditions that a map cannot meet are dropped one after another, as if they were not set.
+
+**Waiting rooms** exist only while somebody is in them. Who loses the connection there is dropped after 2 minutes. They are not saved.
 
 ### Absence
 
@@ -56,11 +61,12 @@ Found in the program (4.5h) unless noted.
 | No turn limit | The others wait 2 minutes, then as above |
 | Still absent in later years | Nobody waits; the computer plays |
 | The player returns | They take over at once. If the computer has not played this year yet, they can still give orders |
-| Nobody is connected | The game pauses. After 14 days the room is deleted |
+| *Leave the game* | Like a lost connection, but nobody waits. *Return to the game* works as long as the game runs |
+| No player whose country still exists is connected | The game pauses. After 14 days the room is deleted |
 | Removed by the host | The computer keeps the country; the token no longer works |
 | Country destroyed | The player may stay and chat, and still sees who fought whom |
 
-A **token** is a random 128-bit number given out on joining. The program stores it; the server stores only its hash. It also works from another connection, and then replaces the old one.
+A **token** is a random 128-bit number given out on joining. The program stores it; the server stores only its hash. It also works from another connection, and then replaces the old one. The program remembers one place at a time, and asks before giving it up for another room.
 
 ## 4. What the server sends to whom
 
@@ -76,7 +82,7 @@ This is the main protection against cheating: what is not sent cannot be read.
 | Generals and their orders, armies | yes | no | no |
 | Who fought whom; destroyed countries | yes | yes | yes |
 | Course and result of a battle | both sides | no | no |
-| Graphs of all countries | after the game | after the game | after the game |
+| Graphs of all countries, the whole map | after the game | after the game | after the game |
 | Who has finished the turn | yes | yes | yes |
 
 **Never sent before the end:** the random number generator (it would reveal the future), the age at which a general will die, the computer's personalities, scripts and memory, and the map's hidden parts. The death age and the generator are secret even about a player's own country.
@@ -138,7 +144,7 @@ A message with a wrong length, an unknown type, extra bytes, invalid UTF-8 or an
 | OrdersDone | number of the last order carried out, checksum of the player's own country |
 | TurnState | year, seconds left, who has finished |
 | Chat | sender, text |
-| GameOver | result, scores, complete history |
+| GameOver | result, scores, complete history, whole map |
 | Closing | reason, for example a restart |
 | Ping, Pong | – |
 
@@ -148,7 +154,7 @@ Versions must match exactly for now. If they differ, the server says which one i
 
 1. The program carries out an order at once on its own copy, so the window reacts without delay, and sends it. Dragging a slider sends only the latest value, at most ten times a second.
 2. The server checks and carries it out with the same engine code as in local games. An order with the wrong year is ignored.
-3. *OrdersDone* contains a checksum. It leaves out what the program does not know, such as the death ages of generals. No order draws random numbers, so the program can predict every result. If it differs from the program's own, the program asks for a *View* and shows that. **The server is always right.** This also covers rounding, because `long double` has fewer digits on Windows than on Linux.
+3. *OrdersDone* contains a checksum. It leaves out what the program does not know, such as the death ages of generals. Nothing else about an order depends on chance, so the program can predict every result. If it differs from the program's own, the program asks for a *View* and shows that. **The server is always right.** This also covers rounding, because `long double` has fewer digits on Windows than on Linux.
 
 ## 6. Protection of the server
 
@@ -158,7 +164,7 @@ Versions must match exactly for now. If they differ, the server says which one i
 | Slow or silent clients | 10 s for encryption and *Hello*; 60 s silence; 1 MB of unsent data, then disconnected |
 | Floods | 50 messages per second (short bursts of 200); chat 5 per 10 seconds |
 | Guessing passwords and tokens | 5 wrong attempts per minute and address |
-| Many rooms | 100 in total, 3 per address; waiting rooms close after 1 hour without players |
+| Many rooms | 100 in total, 3 per address; finished games close after 1 hour without players |
 | Computing time | Years are processed in a few worker threads, one at a time per room; a computer player has 2 s per turn |
 | Malicious names and text | Length limits, no control characters; shown as plain text only |
 | Scripts | Only the operator can install them |
@@ -178,7 +184,7 @@ general-server --data /var/lib/general --port 24545
 - Each room is one file, written completely before it replaces the old one: at the start, after every year, and when the server is stopped normally.
 - After a crash the current year's orders are lost, but no finished year.
 - On stopping, the server tells everyone; the programs reconnect by themselves.
-- A systemd unit without root rights and a short guide are included. The server is built and tested on Linux; it will probably also work elsewhere.
+- A systemd unit without root rights and a [guide](server.md) are included. The server is built and tested on Linux; it will probably also work elsewhere.
 
 ## 8. Structure of the code
 
@@ -192,6 +198,8 @@ general-server --data /var/lib/general --port 24545
 The engine needs no new rules. The existing pages work on a view because it has the form of a `GameState` with the secrets left empty.
 
 ## 9. Steps and tests
+
+All five steps are done. The tests are `tests/net_test.cpp` and `tests/server_test.cpp`; they also pass with memory checking, the server tests with thread checking too. Not tried yet: real NAT, Windows, macOS, and the guide on a system other than Arch Linux.
 
 | Step | Done when |
 |---|---|

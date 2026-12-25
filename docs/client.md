@@ -1,10 +1,10 @@
 # The game window
 
-Single-player and hot-seat play. Playing over a network comes in stage 5.
+Single-player, hot-seat and network play. How network play works: [network.md](network.md). How to run a server: [server.md](server.md).
 
 ## Build and run
 
-Needs CMake 3.24, a C++20 compiler and wxWidgets 3.2 or newer (Arch: `wxwidgets-gtk3`, Debian: `libwxgtk3.2-dev`).
+Needs CMake 3.24, a C++20 compiler, Lua 5.4, OpenSSL 3 and wxWidgets 3.2 or newer (Arch: `wxwidgets-gtk3`, Debian: `libwxgtk3.2-dev`).
 
 ```bash
 cmake -B build -G Ninja && cmake --build build
@@ -18,13 +18,13 @@ cmake -B build -G Ninja && cmake --build build
 
 ## Files of the player
 
-Settings, the Hall of Fame, the automatic save and the folder `scripts` for own computer players are in the user's data folder (on Linux `~/.general`). The options page shows the path. The variable `GENERAL_DATA` names another folder.
+Settings (with the keys of known servers and the place in a running network game), the Hall of Fame, the automatic save and the folder `scripts` for own computer players are in the user's data folder (on Linux `~/.general`). The options page shows the path. The variable `GENERAL_DATA` names another folder.
 
 ## Structure
 
 | Folder | Content |
 |---|---|
-| `client/core` | No windows: turns and saves (`session`), texts, reports, orders and forecasts, Hall of Fame, settings. Tested by `tests/client_test.cpp` |
+| `client/core` | No windows: turns and saves (`session`), the connection to a server (`network`), texts, reports, orders and forecasts, Hall of Fame, settings. Tested by `tests/client_test.cpp` |
 | `client/ui` | wxWidgets. Buttons, sliders, tables, map and graphs are drawn by the program and look the same everywhere. Text fields, lists of choices, menus, message boxes and file dialogs are the system's own |
 | `client/lang` | Texts, compiled into the program |
 
