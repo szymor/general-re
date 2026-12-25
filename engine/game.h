@@ -10,9 +10,10 @@ namespace general {
 inline constexpr int kMinWidth = 50, kMaxWidth = 100;
 
 struct PlayerSetup {
-  std::string name;
+  std::string name;  // of the country
   Controller controller = Controller::Computer;
   std::string script = "advanced";  // for computer players
+  std::string ruler{};              // for human players
 };
 
 struct GameSetup {
@@ -40,6 +41,8 @@ Events processYear(GameState& state);
 
 // One score rule for all uses. 0 unless `country` has won and the game is not Training.
 int score(const GameState& state, int country);
+// What the score would be if the country won now.
+int scoreIfWon(const GameState& state, int country);
 int winner(const GameState& state);
 
 }  // namespace general

@@ -43,8 +43,9 @@ void recordHistory(GameState& state) {
     const auto& c = state.country(i);
     YearRecord r;
     if (c.alive) {
-      r = {c.area, c.population(), c.soldiers, c.scientists, c.money, c.grain, 0};
-      for (const auto& s : c.sciences) r.scienceLevels += s.level;
+      const int harvest = 2 * trunc(static_cast<Real>(c.sown) * c.sciences[Agrarian].value);
+      r = {c.area, c.soldiers, c.scientists, c.money, c.grain, c.peasants, harvest, {}};
+      for (std::size_t k = 0; k < kSciences; ++k) r.levels[k] = c.sciences[k].level;
     }
     year.push_back(r);
   }
@@ -88,6 +89,7 @@ GameState newGame(const GameSetup& setup) {
     const auto& player = setup.players[static_cast<std::size_t>(i - 1)];
     auto& c = state.country(i);
     c.name = player.name;
+    c.ruler = player.ruler;
     c.controller = player.controller;
     if (player.controller == Controller::Computer) c.script = player.script;
     state.startedWithHumans |= player.controller == Controller::Human;
@@ -147,6 +149,10 @@ int winner(const GameState& state) {
 
 int score(const GameState& state, int country) {
   if (state.difficulty == Difficulty::Training || country == 0 || winner(state) != country) return 0;
+  return scoreIfWon(state, country);
+}
+
+int scoreIfWon(const GameState& state, int country) {
   const auto& c = state.country(country);
   const Real size = state.countryCount + c.destroyed;
   int levels = 0;

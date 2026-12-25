@@ -1,0 +1,512 @@
+#include "client/ui/game_pages.h"
+
+#include <algorithm>
+
+#include "client/core/orders.h"
+#include "client/core/texts.h"
+#include "engine/economy.h"
+#include "engine/orders.h"
+
+namespace general::ui {
+
+GameState& TabPage::state() const { return game_.session().state; }
+int TabPage::me() const { return game_.session().current; }
+Country& TabPage::own() const { return state().country(me()); }
+
+bool TabPage::give(const Order& order) {
+  const auto result = apply(state(), me(), order);
+  if (result != OrderResult::Ok) tell(this, tr("refused." + std::to_string(static_cast<int>(result))));
+  game_.refresh();
+  return result == OrderResult::Ok;
+}
+
+std::string money(int amount) {
+  auto digits = std::to_string(amount < 0 ? -static_cast<long long>(amount) : amount);
+  for (int i = static_cast<int>(digits.size()) - 3; i > 0; i -= 3) digits.insert(static_cast<std::size_t>(i), "\u00a0");
+  return (amount < 0 ? "–$" : "$") + digits;
+}
+
+std::string wageWarning(const GameState& state, int country) {
+  const auto f = forecast(state, country);
+  if (f.unpaidScientists && f.unpaidSoldiers) return tr("wages.warning.both");
+  if (f.unpaidScientists) return tr("wages.warning.scientists");
+  if (f.unpaidSoldiers) return tr("wages.warning.soldiers");
+  return {};
+}
+
+NumberField::NumberField(wxWindow* parent, std::function<void()> changed)
+    : wxTextCtrl(parent, wxID_ANY, "0", wxDefaultPosition, wxDefaultSize, wxTE_RIGHT) {
+  SetBackgroundColour(colour::field);
+  SetForegroundColour(colour::ink);
+  SetMaxLength(9);
+  SetMinSize(wxSize(FromDIP(78), -1));
+  Bind(wxEVT_CHAR, [](wxKeyEvent& e) {
+    const auto key = e.GetUnicodeKey();
+    if (key == WXK_NONE || key < 32 || key == WXK_DELETE || (key >= '0' && key <= '9') || e.HasModifiers()) e.Skip();
+  });
+  Bind(wxEVT_TEXT, [this, changed](wxCommandEvent&) { if (!own_) changed(); });
+}
+
+int NumberField::value() const {
+  long v = 0;
+  return GetValue().ToLong(&v) ? static_cast<int>(std::clamp(v, 0L, 999'999'999L)) : 0;
+}
+
+void NumberField::set(int value) {
+  own_ = true;
+  ChangeValue(wxString::Format("%d", value));
+  own_ = false;
+}
+
+wxWindow* makeGamePage(MainFrame& frame) { return new GamePage(frame); }
+
+GamePage::GamePage(MainFrame& frame) : Page(&frame), frame_(frame), timer_(this), started_(wxGetUTCTime()) {
+  auto* all = new wxBoxSizer(wxVERTICAL);
+  auto* book = new wxBoxSizer(wxVERTICAL);
+  for (auto* make : {makeInformationTab, makeEconomyTab, makeScienceTab, makeBordersTab, makeGeneralsTab}) {
+    pages_.push_back(make(this, *this));
+    pages_.back()->Hide();
+    book->Add(pages_.back(), 1, wxEXPAND);
+  }
+  auto* top = new wxBoxSizer(wxHORIZONTAL);
+  tabs_ = new Tabs(this, {tr("tab.information"), tr("tab.economy"), tr("tab.science"), tr("tab.borders"), tr("tab.generals")}, [this](int index) {
+    for (std::size_t i = 0; i < pages_.size(); ++i) pages_[i]->Show(static_cast<int>(i) == index);
+    pages_[static_cast<std::size_t>(index)]->refresh();
+    frame_.settings.set("tab", index);
+    static const char* const kTopics[] = {"information", "economy", "science", "borders", "generals"};
+    frame_.helpTopic = kTopics[index];
+    Layout();
+  });
+  top->Add(tabs_, 0, wxALIGN_BOTTOM);
+  top->AddStretchSpacer();
+  const auto button = [&](const char* key, const char* tip, Icon icon, std::function<void()> action, const wxColour& ink) {
+    auto* b = new Button(this, tr(key), icon, std::move(action));
+    b->setInk(ink);
+    b->SetToolTip(w(tr(tip)));
+    top->Add(b, 0, wxLEFT | wxALIGN_CENTRE_VERTICAL, FromDIP(6));
+  };
+  button("game.next", "game.next.tip", Icon::Next, [this] { finish(); }, colour::good);
+  button("game.pass", "game.pass.tip", Icon::Computer, [this] { pass(); }, colour::ink);
+  button("help", "game.help.tip", Icon::Help, [this] {
+    frame_.showHelp(frame_.helpTopic);
+  }, colour::accent);
+  button("exit", "game.exit.tip", Icon::Exit, [this] { frame_.leaveGame(); }, colour::bad);
+  all->Add(top, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(8));
+  all->Add(book, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(8));
+
+  auto* status = new wxBoxSizer(wxHORIZONTAL);
+  const auto field = [&](int weight, const char* tip) {
+    auto* label = new Label(this, "", 0.95, true, Label::Align::Centre);
+    label->framed();
+    label->SetMinSize(FromDIP(wxSize(60, 24)));
+    if (*tip != 0) label->SetToolTip(w(tr(tip)));
+    status->Add(label, weight, wxEXPAND | wxRIGHT, FromDIP(3));
+    return label;
+  };
+  year_ = field(2, "status.year");
+  country_ = field(3, "status.country");
+  ruler_ = field(4, "status.ruler");
+  money_ = field(3, "status.money");
+  levels_ = field(4, "status.levels");
+  time_ = field(2, "status.time");
+  all->Add(status, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM | wxTOP, FromDIP(6));
+  SetSizer(all);
+  Bind(wxEVT_TIMER, [this](wxTimerEvent&) {
+    const long s = wxGetUTCTime() - started_;
+    time_->set(u(wxString::Format("%ld:%02ld", s / 60, s % 60)));
+  });
+  timer_.Start(1000);
+  time_->set("0:00");
+  refresh();
+  tabs_->select(frame.settings.flag("remember_tab", false) ? frame.settings.number("tab", 0) : 0);
+}
+
+void GamePage::refresh() {
+  const auto& s = session().state;
+  const auto& c = s.country(session().current);
+  year_->set(tr("year", s.year));
+  country_->set(countryName(s, session().current));
+  ruler_->set(c.ruler);
+  money_->set(money(c.money), colour::good);
+  std::string levels;
+  for (const auto& science : c.sciences) levels += (levels.empty() ? "" : " : ") + std::to_string(science.level);
+  levels_->set(levels, colour::science);
+  for (auto* page : pages_)
+    if (page->IsShown()) page->refresh();
+}
+
+void GamePage::finish() {
+  const auto& s = session().state;
+  const auto& c = s.country(session().current);
+  if (c.sown == 0 && sowable(c) > 0 && !ask(this, tr("ask.sow"))) return go(1);
+  if (const auto warning = wageWarning(s, session().current); !warning.empty() && !ask(this, warning + "\n\n" + tr("ask.wages"))) return go(1);
+  frame_.endTurn();
+}
+
+void GamePage::pass() {
+  if (!ask(this, tr("ask.pass", scriptTitle(frame_.computerScript())))) return;
+  std::string error;
+  {
+    const wxBusyCursor busy;
+    error = session().letComputerPlay(frame_.library, frame_.computerScript());
+  }
+  if (!error.empty()) {
+    tell(this, tr("error.script", error));
+    return refresh();
+  }
+  frame_.endTurn();
+}
+
+// --- Information ---
+
+namespace {
+
+class InformationTab : public TabPage {
+public:
+  InformationTab(wxWindow* parent, GamePage& game) : TabPage(parent, game) {
+    auto* all = new wxBoxSizer(wxVERTICAL);
+    auto* top = new wxBoxSizer(wxHORIZONTAL);
+    achievements_ = new Card(this, tr("info.achievements"));
+    lines_ = new TextView(achievements_);
+    achievements_->body()->Add(lines_, 1, wxEXPAND);
+    top->Add(achievements_, 5, wxEXPAND | wxRIGHT, FromDIP(kGap));
+    auto* battles = new Card(this, tr("info.battles"));
+    all_ = new TextView(battles);
+    battles->body()->Add(all_, 1, wxEXPAND);
+    top->Add(battles, 3, wxEXPAND);
+    all->Add(top, 2, wxEXPAND | wxBOTTOM, FromDIP(kGap));
+
+    auto* bottom = new wxBoxSizer(wxHORIZONTAL);
+    auto* left = new wxBoxSizer(wxVERTICAL);
+    auto* action = new Card(this, tr("info.action"));
+    list_ = new Table(action, {{"", 1, false}}, false);
+    list_->onSelect = [this](int i) { showBattle(i); };
+    action->body()->Add(list_, 1, wxEXPAND);
+    left->Add(action, 1, wxEXPAND | wxBOTTOM, FromDIP(kGap));
+    auto* charts = new wxBoxSizer(wxHORIZONTAL);
+    for (auto** chart : {&army_, &morale_}) {
+      auto* card = new Card(this);
+      *chart = new Chart(card, tr(chart == &army_ ? "info.army" : "info.morale"));
+      card->body()->Add(*chart, 1, wxEXPAND);
+      charts->Add(card, 1, wxEXPAND | (chart == &army_ ? wxRIGHT : 0), FromDIP(kGap));
+    }
+    left->Add(charts, 1, wxEXPAND);
+    bottom->Add(left, 1, wxEXPAND | wxRIGHT, FromDIP(kGap));
+    auto* report = new Card(this, tr("info.report"));
+    report_ = new TextView(report);
+    report->body()->Add(report_, 1, wxEXPAND);
+    bottom->Add(report, 1, wxEXPAND);
+    all->Add(bottom, 3, wxEXPAND | wxBOTTOM, FromDIP(kGap));
+
+    auto* buttons = new wxBoxSizer(wxHORIZONTAL);
+    buttons->Add(new Button(this, tr("start.options"), Icon::Options, [this] { game_.frame().showOptions(); }), 0, wxRIGHT, FromDIP(kGap));
+    buttons->Add(new Button(this, tr("game.save"), Icon::Save, [this] { game_.frame().saveGame(); }), 0);
+    all->Add(buttons, 0);
+    SetSizer(all);
+
+    const auto& session = game_.session();
+    achievements_->setTitle(state().year == 1 ? tr("info.welcome.title") : tr("info.achievements", state().year - 1));
+    if (state().year == 1) lines_->setLines({{tr("info.welcome", own().ruler, countryName(state(), me()), own().area)}});
+    else lines_->setLines(yearReport(session, me()));
+    all_->setLines(battleList(session, me()));
+    battles_ = ownBattles(session, me());
+    std::vector<std::vector<TableCell>> rows;
+    for (const auto& b : battles_) rows.push_back({{battleSummary(session, b), b.attacker == me() ? colour::ink : colour::bad}});
+    list_->setRows(std::move(rows));
+    if (battles_.empty()) report_->setLines({{tr("info.peace"), Tone::Quiet}});
+    else list_->select(0);
+  }
+
+  void refresh() override {}
+
+private:
+  void showBattle(int index) {
+    const auto& b = battles_[static_cast<std::size_t>(index)];
+    report_->setLines(battleReport(game_.session(), b));
+    const auto curves = battleCurves(game_.session(), b);
+    army_->set(tr("info.army"), {{curves.attackers, countryColour(b.attacker)}, {curves.defenders, countryColour(b.defender)}});
+    morale_->set(tr("info.morale"), {{curves.attackerMorale, countryColour(b.attacker)}, {curves.defenderMorale, countryColour(b.defender)}});
+  }
+
+  Card* achievements_;
+  TextView *lines_, *all_, *report_;
+  Table* list_;
+  Chart *army_ = nullptr, *morale_ = nullptr;
+  std::vector<Battle> battles_;
+};
+
+// --- Economy ---
+
+class AmountCard : public Card {
+public:
+  AmountCard(wxWindow* parent, const std::string& key, std::function<void(int)> done, std::function<std::string(int)> note) : Card(parent, tr(key)), note_(std::move(note)) {
+    auto* first = new wxBoxSizer(wxHORIZONTAL);
+    slider_ = new Slider(this, 0, 0, 0, [this] { field_->set(slider_->value()); explain(); });
+    slider_->SetToolTip(w(tr(key + ".tip")));
+    field_ = new NumberField(this, [this] { slider_->set(std::min(field_->value(), max_)); explain(); });
+    first->Add(slider_, 1, wxALIGN_CENTRE_VERTICAL | wxRIGHT, FromDIP(4));
+    first->Add(field_, 0, wxALIGN_CENTRE_VERTICAL);
+    body()->Add(first, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
+    second_ = new wxBoxSizer(wxHORIZONTAL);
+    text_ = new Label(this, "", 0.95);
+    text_->wrap();
+    second_->Add(text_, 1, wxALIGN_CENTRE_VERTICAL | wxLEFT, FromDIP(4));
+    ok_ = new Button(this, tr("ok"), Icon::None, [this, done] {
+      const int n = field_->value();
+      if (n > max_) {
+        // Show what is possible instead of a refusal.
+        set(max_);
+        return;
+      }
+      set(0);
+      if (n > 0) done(n);
+    }, Button::Look::Small);
+    second_->Add(ok_, 0, wxALIGN_CENTRE_VERTICAL | wxLEFT, FromDIP(4));
+    body()->Add(second_, 0, wxEXPAND);
+  }
+  void preset(const std::string& label, const std::string& tip, std::function<int()> value) {
+    auto* b = new Button(this, label, Icon::None, [this, value] { set(value()); }, Button::Look::Small);
+    b->SetToolTip(w(tip));
+    second_->Insert(presets_++, b, 0, wxALIGN_CENTRE_VERTICAL | wxRIGHT, FromDIP(4));
+  }
+  void setMax(int max) {
+    max_ = std::max(0, max);
+    slider_->setRange(0, max_);
+    field_->set(slider_->value());
+    explain();
+  }
+  int max() const { return max_; }
+  void set(int value) {
+    slider_->set(value);
+    field_->set(slider_->value());
+    explain();
+  }
+
+private:
+  void explain() {
+    const int n = field_->value();
+    text_->set(n > max_ ? tr("economy.most", max_) : note_(n), n > max_ ? colour::bad : colour::quiet);
+    ok_->Enable(n > 0);
+  }
+  std::function<std::string(int)> note_;
+  Slider* slider_;
+  NumberField* field_;
+  Label* text_;
+  Button* ok_;
+  wxBoxSizer* second_;
+  std::size_t presets_ = 0;
+  int max_ = 0;
+};
+
+class EconomyTab : public TabPage {
+public:
+  EconomyTab(wxWindow* parent, GamePage& game) : TabPage(parent, game) {
+    auto* all = new wxBoxSizer(wxHORIZONTAL);
+    auto* left = new wxBoxSizer(wxVERTICAL);
+    auto* grid = new wxGridSizer(2, FromDIP(kGap), FromDIP(kGap));
+    const auto order = [this](OrderType type) { return [this, type](int n) { give({type, {n}}); }; };
+    const auto add = [&](const std::string& key, std::function<void(int)> done, std::function<std::string(int)> note) {
+      auto* card = new AmountCard(this, key, std::move(done), std::move(note));
+      grid->Add(card, 0, wxEXPAND);
+      return card;
+    };
+    sow_ = add("economy.sow", order(OrderType::Sow), [this](int n) {
+      return tr("economy.sow.note", static_cast<int>(static_cast<double>(n) * own().sciences[Agrarian].value + 1e-6), own().sown, std::max(own().sown, std::min(own().area, own().peasants)));
+    });
+    sell_ = add("economy.sell", [this](int n) {
+      // Seed grain sold by mistake cannot be bought back at the same price.
+      if (own().sown == 0 && sowable(own()) > 0 && !ask(this, tr("ask.sell"))) return;
+      give({OrderType::SellGrain, {n}});
+    }, [this](int n) { return "+" + money(static_cast<int>(static_cast<double>(n) * own().sciences[Financial].value)); });
+    scientists_ = add("economy.scientists", order(OrderType::RecruitScientists), [](int n) { return "–" + money(n * kRecruitCost); });
+    soldiers_ = add("economy.soldiers", order(OrderType::RecruitSoldiers), [](int n) { return "–" + money(n * kRecruitCost); });
+    unscientists_ = add("economy.unscientists", [this](int n) {
+      if (ask(this, tr("ask.unscientists", n))) give({OrderType::DismissScientists, {n}});
+    }, [this](int) { return tr("economy.idle", own().idleScientists); });
+    unsoldiers_ = add("economy.unsoldiers", [this](int n) {
+      if (ask(this, tr("ask.unsoldiers", n))) {
+        gatherSoldiers(state(), me());
+        give({OrderType::DismissSoldiers, {n}});
+      }
+    }, [this](int) { return tr("economy.home", soldiersAtHome(state(), me())); });
+    buy_ = add("economy.buy", order(OrderType::BuyGrain), [this](int n) { return "–" + money(static_cast<int>(static_cast<double>(n) * own().sciences[Financial].value * 2)); });
+    for (auto* card : {sow_, sell_, scientists_, soldiers_, unscientists_, unsoldiers_, buy_})
+      card->preset(tr("max"), tr("max.tip"), [card] { return card->max(); });
+    scientists_->preset("›", tr("economy.payable.tip"), [this] { return payableRecruits(state(), me(), false); });
+    soldiers_->preset("›", tr("economy.payable.tip"), [this] { return payableRecruits(state(), me(), true); });
+    left->Add(grid, 0, wxEXPAND | wxBOTTOM, FromDIP(kGap));
+    warning_ = new Card(this, tr("economy.warning"));
+    warningText_ = new Label(warning_, "", 1.05, true);
+    warningText_->wrap();
+    warning_->body()->Add(warningText_, 1, wxEXPAND);
+    left->Add(warning_, 1, wxEXPAND);
+    all->Add(left, 1, wxEXPAND | wxRIGHT, FromDIP(kGap));
+
+    auto* right = new wxBoxSizer(wxVERTICAL);
+    const auto panel = [&](const char* title, const std::vector<std::pair<const char*, Label**>>& rows) {
+      auto* card = new Card(this, tr(title));
+      auto* table = new wxFlexGridSizer(2, FromDIP(5), FromDIP(8));
+      table->AddGrowableCol(0);
+      for (const auto& [key, label] : rows) {
+        table->Add(new Label(card, tr(key)), 0, wxALIGN_CENTRE_VERTICAL);
+        *label = new Label(card, "", 1.0, true, Label::Align::Right);
+        (*label)->SetMinSize(FromDIP(wxSize(120, 19)));
+        table->Add(*label, 0);
+      }
+      card->body()->Add(table, 0, wxEXPAND);
+      right->Add(card, 0, wxEXPAND | wxBOTTOM, FromDIP(kGap));
+    };
+    panel("economy.resources", {{"economy.population", &population_}, {"economy.peasants", &peasants_}, {"economy.scientists.count", &scientistCount_},
+                                {"economy.soldiers.count", &soldierCount_}, {"economy.area", &area_}, {"economy.limit", &limit_},
+                                {"economy.money", &money_}, {"economy.grain", &grain_}});
+    panel("economy.increase", {{"economy.grain", &moreGrain_}, {"economy.population", &morePeople_}});
+    panel("economy.expenses", {{"economy.science", &scienceCost_}, {"economy.army", &armyCost_}});
+    panel("economy.balance", {{"economy.balance.text", &balance_}});
+    right->SetMinSize(FromDIP(wxSize(300, -1)));
+    all->Add(right, 0, wxEXPAND);
+    SetSizer(all);
+  }
+
+  void refresh() override {
+    const auto& c = own();
+    sow_->setMax(sowable(c));
+    sow_->setTitle(tr("economy.sow"), c.sown == 0 && sowable(c) > 0 ? colour::good : colour::ink);
+    sell_->setMax(c.grain);
+    // Red until something is sown: grain sold now may be missing for sowing.
+    sell_->setTitle(tr("economy.sell"), c.sown == 0 && sowable(c) > 0 ? colour::bad : colour::ink);
+    buy_->setMax(affordableGrain(c));
+    scientists_->setMax(std::min({c.peasants, c.money / kRecruitCost, kMaxScientists - c.scientists}));
+    soldiers_->setMax(std::min({c.peasants, c.money / kRecruitCost, kMaxSoldiers - c.soldiers}));
+    unscientists_->setMax(c.idleScientists);
+    unsoldiers_->setMax(soldiersAtHome(state(), me()));
+    const auto people = [](int n) { return tr("unit.people", n); };
+    const auto f = forecast(state(), me());
+    population_->set(people(c.population()));
+    peasants_->set(people(c.peasants));
+    scientistCount_->set(people(c.scientists));
+    soldierCount_->set(people(c.soldiers));
+    area_->set(tr("unit.area", c.area));
+    limit_->set(people(static_cast<int>(populationLimit(c))));
+    money_->set(money(c.money), colour::good);
+    grain_->set(tr("unit.grain", c.grain));
+    moreGrain_->set("+" + tr("unit.grain", f.grain), colour::good);
+    morePeople_->set("+" + people(f.people), f.people > 0 ? colour::good : colour::bad);
+    scienceCost_->set(money(f.scientistWages), f.unpaidScientists ? colour::bad : colour::ink);
+    armyCost_->set(money(f.soldierWages), f.unpaidSoldiers ? colour::bad : colour::ink);
+    balance_->set(money(f.balance), f.balance < 0 ? colour::bad : colour::good);
+    const auto warning = wageWarning(state(), me());
+    warning_->setTitle(tr(warning.empty() ? "economy.outlook" : "economy.warning"), warning.empty() ? colour::ink : colour::bad);
+    warningText_->set(warning.empty() ? tr(c.sown == 0 ? "economy.outlook.unsown" : "economy.outlook.good") : warning, !warning.empty() ? colour::bad : c.sown == 0 ? colour::money : colour::good);
+  }
+
+private:
+  AmountCard *sow_, *sell_, *buy_, *scientists_, *soldiers_, *unscientists_, *unsoldiers_;
+  Card* warning_;
+  Label *warningText_, *population_, *peasants_, *scientistCount_, *soldierCount_, *area_, *limit_, *money_, *grain_, *moreGrain_, *morePeople_,
+      *scienceCost_, *armyCost_, *balance_;
+};
+
+// --- Science ---
+
+class ScienceTab : public TabPage {
+public:
+  ScienceTab(wxWindow* parent, GamePage& game) : TabPage(parent, game) {
+    static const char* const kKeys[] = {"urban", "demographic", "agrarian", "financial", "military", "scientific"};
+    static const wxColour kInks[] = {{150, 90, 40}, {200, 60, 90}, {50, 140, 40}, {190, 150, 10}, {170, 30, 30}, {40, 80, 180}};
+    auto* all = new wxBoxSizer(wxVERTICAL);
+    auto* grid = new wxGridSizer(2, FromDIP(kGap), FromDIP(kGap));
+    for (int k = 0; k < kSciences; ++k) {
+      auto& p = panels_[static_cast<std::size_t>(k)];
+      const std::string key = std::string("science.") + kKeys[k];
+      p.card = new Card(this, tr(key + ".title"));
+      auto* row = new wxBoxSizer(wxHORIZONTAL);
+      p.meter = new Meter(p.card, kInks[k]);
+      row->Add(p.meter, 0, wxEXPAND | wxRIGHT, FromDIP(8));
+      auto* column = new wxBoxSizer(wxVERTICAL);
+      for (auto** label : {&p.level, &p.value, &p.needed, &p.discovery}) {
+        *label = new Label(p.card, "", 1.0, label == &p.level);
+        column->Add(*label, 0, wxEXPAND | wxBOTTOM, FromDIP(2));
+      }
+      column->AddStretchSpacer();
+      auto* amount = new wxBoxSizer(wxHORIZONTAL);
+      p.slider = new Slider(p.card, 0, 0, 0, [this, k] { assign(k, panels_[static_cast<std::size_t>(k)].slider->value()); });
+      p.slider->SetToolTip(w(tr("science.slider.tip")));
+      p.field = new NumberField(p.card, [this, k] { assign(k, panels_[static_cast<std::size_t>(k)].field->value(), true); });
+      amount->Add(p.slider, 1, wxALIGN_CENTRE_VERTICAL | wxRIGHT, FromDIP(4));
+      amount->Add(p.field, 0, wxALIGN_CENTRE_VERTICAL);
+      column->Add(amount, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
+      auto* buttons = new wxBoxSizer(wxHORIZONTAL);
+      buttons->Add(new Button(p.card, tr("min"), Icon::None, [this, k] { assign(k, 0); }, Button::Look::Small), 0, wxRIGHT, FromDIP(4));
+      p.year = new Button(p.card, tr("science.year"), Icon::None, [this, k] { assign(k, scientistsForDiscovery(own(), k)); }, Button::Look::Small);
+      p.year->SetToolTip(w(tr("science.year.tip")));
+      buttons->Add(p.year, 0, wxRIGHT, FromDIP(4));
+      buttons->Add(new Button(p.card, tr("max"), Icon::None, [this, k] { assign(k, most(k)); }, Button::Look::Small), 0);
+      column->Add(buttons, 0);
+      row->Add(column, 1, wxEXPAND);
+      p.card->body()->Add(row, 1, wxEXPAND);
+      grid->Add(p.card, 1, wxEXPAND);
+    }
+    all->Add(grid, 1, wxEXPAND | wxBOTTOM, FromDIP(kGap));
+    auto* bottom = new wxBoxSizer(wxHORIZONTAL);
+    idle_ = new Label(this, "", 1.2, true);
+    bottom->Add(idle_, 1, wxALIGN_CENTRE_VERTICAL);
+    auto* none = new Button(this, tr("science.none"), Icon::Rest, [this] {
+      for (int k = 0; k < kSciences; ++k) apply(state(), me(), {OrderType::SetScientists, {k, 0}});
+      game_.refresh();
+    });
+    none->SetToolTip(w(tr("science.none.tip")));
+    bottom->Add(none, 0);
+    all->Add(bottom, 0, wxEXPAND);
+    SetSizer(all);
+  }
+
+  void refresh() override {
+    const auto& c = own();
+    for (int k = 0; k < kSciences; ++k) {
+      const auto& s = c.sciences[static_cast<std::size_t>(k)];
+      auto& p = panels_[static_cast<std::size_t>(k)];
+      p.meter->set(s.needed > 0 ? static_cast<int>(100.0 * s.progress / s.needed) : 0);
+      p.level->set(tr("science.level", s.level));
+      p.value->set(tr("science.value." + std::to_string(k), u(wxString::Format("%.2f", static_cast<double>(s.value)))));
+      const int missing = scientistsForDiscovery(c, k);
+      p.needed->set(tr("science.needed", missing));
+      const int years = yearsToDiscovery(c, k);
+      if (s.scientists == 0 && years == 99) p.discovery->set(tr("science.never"), colour::quiet);
+      else p.discovery->set(years == 99 ? tr("science.discovery.long") : tr("science.discovery", years), years == 1 ? colour::good : colour::ink);
+      p.slider->setRange(0, most(k));
+      p.slider->set(s.scientists);
+      if (p.field->value() != s.scientists || p.field->GetValue().empty()) p.field->set(s.scientists);
+      p.year->Enable(missing <= most(k));
+    }
+    idle_->set(tr("science.idle", c.idleScientists, c.scientists), c.idleScientists > 0 ? colour::bad : colour::ink);
+  }
+
+private:
+  int most(int k) const { return own().idleScientists + own().sciences[static_cast<std::size_t>(k)].scientists; }
+  void assign(int k, int n, bool typed = false) {
+    n = std::min(n, most(k));
+    apply(state(), me(), {OrderType::SetScientists, {k, n}});
+    // An empty field stays empty while the player is typing.
+    const bool empty = typed && panels_[static_cast<std::size_t>(k)].field->GetValue().empty();
+    game_.refresh();
+    if (empty) panels_[static_cast<std::size_t>(k)].field->ChangeValue("");
+  }
+  struct Panel {
+    Card* card;
+    Meter* meter;
+    Label *level, *value, *needed, *discovery;
+    Slider* slider;
+    NumberField* field;
+    Button* year;
+  };
+  std::array<Panel, kSciences> panels_{};
+  Label* idle_;
+};
+
+}  // namespace
+
+TabPage* makeInformationTab(wxWindow* parent, GamePage& game) { return new InformationTab(parent, game); }
+TabPage* makeEconomyTab(wxWindow* parent, GamePage& game) { return new EconomyTab(parent, game); }
+TabPage* makeScienceTab(wxWindow* parent, GamePage& game) { return new ScienceTab(parent, game); }
+
+}  // namespace general::ui

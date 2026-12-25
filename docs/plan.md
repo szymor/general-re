@@ -1,6 +1,6 @@
 # Porting plan: The General
 
-Status: **stages 1 to 3 finished on 2026-12-24** ([mechanics](mechanics.md), [bugs](bugs.md), [engine](engine.md), [computer player API](ai-api.md)). Stage 4 not started.
+Status: **stages 1 to 3 finished on 2026-12-24, stage 4 built on 2026-12-25 and waiting for your comments** ([client](client.md)) ([mechanics](mechanics.md), [bugs](bugs.md), [engine](engine.md), [computer player API](ai-api.md)).
 Requirements come from [port.md](port.md) and our discussion. Where the two differ, this file records the later decision.
 
 ## 1. Decisions

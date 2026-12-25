@@ -20,6 +20,11 @@ target_link_libraries(ai_tests PRIVATE general_ai general_test_support general_w
 target_compile_definitions(ai_tests PRIVATE TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 gtest_discover_tests(ai_tests)
 
+add_executable(client_tests client_test.cpp)
+target_link_libraries(client_tests PRIVATE general_client_core general_warnings GTest::gtest_main)
+target_compile_definitions(client_tests PRIVATE CLIENT_SOURCE="${PROJECT_SOURCE_DIR}/client")
+gtest_discover_tests(client_tests)
+
 add_test(NAME cli.play COMMAND general_cli --games 4 --countries 4 --ai standard,advanced)
 add_test(NAME cli.usage COMMAND general_cli --width 10)
 set_tests_properties(cli.usage PROPERTIES WILL_FAIL ON)

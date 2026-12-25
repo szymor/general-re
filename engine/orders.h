@@ -54,6 +54,9 @@ OrderResult apply(GameState& state, int country, const Order& order);
 // Most grain that can be bought without spending more than the country has.
 int affordableGrain(const Country& c);
 
+// Names a general; an empty name restores the usual one. False if it is too long.
+bool nameGeneral(GameState& state, int country, int slot, const std::string& name);
+
 // Ends a human player's turn: soldiers without a post join home defence, and every army is
 // divided evenly into the three types.
 void finishTurn(GameState& state, int country);

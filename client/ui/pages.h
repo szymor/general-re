@@ -1,0 +1,107 @@
+#pragma once
+#include <wx/choice.h>
+#include <wx/dialog.h>
+
+#include "client/ui/frame.h"
+#include "client/ui/widgets.h"
+
+namespace general::ui {
+
+inline constexpr int kGap = 8;  // between things on a page
+
+class StartPage : public Page {
+public:
+  explicit StartPage(MainFrame& frame);
+
+private:
+  void decorate(wxDC& dc) override;
+};
+
+class NewGamePage : public Page {
+public:
+  explicit NewGamePage(MainFrame& frame);
+
+private:
+  void changed();
+  void generate();
+  GameSetup setup() const;
+  MainFrame& frame_;
+  Toggle* levels_[3];
+  Label *levelText_, *widthText_, *countriesText_, *humansText_, *difficulty_;
+  Slider *width_, *countries_, *humans_;
+  MapView* map_;
+  std::uint32_t seed_ = 0;
+};
+
+class CountryPage : public Page {
+public:
+  CountryPage(MainFrame& frame, const GameSetup& setup);
+
+private:
+  void nextPlayer();
+  void choose(int country);
+  void confirm();
+  MainFrame& frame_;
+  GameSetup setup_;
+  GameState preview_;
+  std::size_t humans_;
+  std::vector<int> chosen_;
+  int country_ = 0;
+  Label *title_, *countryName_, *details_;
+  wxTextCtrl* name_;
+  Button* confirm_;
+  MapView* map_;
+};
+
+// Between two players at the same computer.
+class ReadyPage : public Page {
+public:
+  explicit ReadyPage(MainFrame& frame);
+};
+
+class HallPage : public Page {
+public:
+  HallPage(MainFrame& frame, int place);
+};
+
+class OptionsPage : public Page {
+public:
+  OptionsPage(MainFrame& frame, std::function<void()> back);
+
+private:
+  MainFrame& frame_;
+};
+
+class GameOverPage : public Page {
+public:
+  explicit GameOverPage(MainFrame& frame);
+};
+
+class GraphDialog : public wxDialog {
+public:
+  GraphDialog(wxWindow* parent, const GameState& state);
+
+private:
+  void update();
+  void savePicture();
+  void saveTable();
+  const GameState& state_;
+  int parameter_ = 0;
+  std::vector<bool> shown_;
+  std::vector<Button*> parameters_;
+  Table* table_;
+  Chart* chart_;
+};
+
+class HelpDialog : public wxDialog {
+public:
+  HelpDialog(wxWindow* parent, const std::string& topic);
+};
+
+wxWindow* makeGamePage(MainFrame& frame);
+
+wxTextCtrl* textField(wxWindow* parent, const std::string& text);
+// Name of a computer player's script.
+std::string scriptTitle(const std::string& script);
+
+}  // namespace general::ui

@@ -30,6 +30,7 @@ public:
   // player, never for scripts sent by other players.
   void addFolder(const std::string& path);
   const std::string* find(const std::string& name) const;
+  std::vector<std::string> names() const;
 
 private:
   std::map<std::string, std::string> sources_;

@@ -20,6 +20,7 @@ const StrikeEffect& effect(int order, int enemyOrder, int type) {
 struct Strike {
   int killed = 0;
   bool destroyed = false;
+  Troops byType{};
 };
 
 // `own` strikes the army of `enemy` that faces it.
@@ -54,13 +55,15 @@ Strike strike(GameState& state, int own, int enemy, int order, int enemyOrder) {
       theirSide.general = 0;
     }
     foe.soldiers -= before;
+    result.byType = theirs;
     theirs = {};
     return result;
   }
   for (int left = result.killed; left > 0;)
-    for (auto& t : theirs)
-      if (left > 0 && t > 0) {
-        --t;
+    for (std::size_t t = 0; t < theirs.size(); ++t)
+      if (left > 0 && theirs[t] > 0) {
+        --theirs[t];
+        ++result.byType[t];
         --left;
       }
   foe.soldiers -= result.killed;
@@ -104,10 +107,13 @@ int captureLand(GameState& state, int attacker, int defender, int speed, int sur
   return taken;
 }
 
-void gainExperience(GameState& state, int slot, int rounds) {
+void gainExperience(GameState& state, int slot, int rounds, Events& events) {
   if (slot == kNitwit) return;
   auto& g = state.general(slot);
-  if (g.owner != 0) g.skill = std::min(100, g.skill + rounds / 2);
+  if (g.owner == 0) return;
+  const int before = g.skill;
+  g.skill = std::min(100, g.skill + rounds / 2);
+  if (g.skill > before) events.push_back({EventType::GeneralImproved, g.owner, 0, slot, 0, {g.skill - before}});
 }
 
 struct Clash {
@@ -133,7 +139,14 @@ Clash fight(GameState& state, int slot, int attacker, int defender, bool border,
   state.country(defender).battleMorale = enemy.morale;
   events.push_back({EventType::BattleStarted, attacker, defender, slot, enemySlot,
                     {border, defence.prepared, offence.troops[0], offence.troops[1], offence.troops[2],
-                     defence.troops[0], defence.troops[1], defence.troops[2]}});
+                     defence.troops[0], defence.troops[1], defence.troops[2], state.country(attacker).battleMorale,
+                     state.country(defender).battleMorale}});
+  const auto report = [&](int own, int other, int order, int previous, const Strike& hit) {
+    events.push_back({EventType::BattleRound, own, other, 0, 0,
+                      {order, previous, hit.killed, total(state.relation(own, other).troops),
+                       total(state.relation(other, own).troops), state.country(own).battleMorale,
+                       state.country(other).battleMorale, hit.byType[0], hit.byType[1], hit.byType[2]}});
+  };
 
   auto result = BattleResult::Draw;
   int rounds = 0, defenderOrder = 1;
@@ -141,16 +154,14 @@ Clash fight(GameState& state, int slot, int attacker, int defender, bool border,
     ++rounds;
     const int order = chooseOrder(state, attacker, defender, slot, defenderOrder);
     auto hit = strike(state, attacker, defender, order, defenderOrder);
-    events.push_back({EventType::BattleRound, attacker, defender, 0, 0,
-                      {order, defenderOrder, hit.killed, total(offence.troops), total(defence.troops)}});
+    report(attacker, defender, order, defenderOrder, hit);
     if (hit.destroyed) {
       result = BattleResult::AttackerWon;
       break;
     }
     const int reply = chooseOrder(state, defender, attacker, enemySlot, order);
     hit = strike(state, defender, attacker, reply, order);
-    events.push_back({EventType::BattleRound, defender, attacker, 0, 0,
-                      {reply, order, hit.killed, total(defence.troops), total(offence.troops)}});
+    report(defender, attacker, reply, order, hit);
     if (hit.destroyed) result = BattleResult::DefenderWon;
     defenderOrder = reply;
   }
@@ -169,8 +180,8 @@ Clash fight(GameState& state, int slot, int attacker, int defender, bool border,
   } else if (result == BattleResult::DefenderWon) {
     lower(offence.attitude, 4);
   }
-  gainExperience(state, slot, rounds);
-  gainExperience(state, enemySlot, rounds);
+  gainExperience(state, slot, rounds, events);
+  gainExperience(state, enemySlot, rounds, events);
   lower(general.morale, border ? 5 : 10);
   if (enemySlot != kNitwit)
     lower(enemy.morale, 5);

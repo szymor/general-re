@@ -17,15 +17,6 @@ namespace {
 constexpr char kMagic[] = {'G', 'N', 'R', 'L'};
 constexpr std::size_t kHeader = 12, kChecksum = 4, kLargestFile = 16 * 1024 * 1024;
 
-std::uint32_t crc32(const char* data, std::size_t size) {
-  std::uint32_t crc = 0xffffffffu;
-  for (std::size_t i = 0; i < size; ++i) {
-    crc ^= static_cast<unsigned char>(data[i]);
-    for (int k = 0; k < 8; ++k) crc = (crc >> 1) ^ (0xedb88320u & (0u - (crc & 1u)));
-  }
-  return ~crc;
-}
-
 class Writer {
 public:
   static constexpr bool loading = false;
@@ -141,6 +132,7 @@ void transfer(A& a, State& s) {
   for (int i = 1; i <= n; ++i) {
     auto& c = s.country(i);
     a.text(c.name, 200);
+    a.text(c.ruler, kLongestName);
     field(a, c.controller, 0, 1);
     a.text(c.script, 200);
     field(a, c.personality, 1, 3);
@@ -182,6 +174,7 @@ void transfer(A& a, State& s) {
   }
   for (int slot = 1; slot <= kMaxGenerals; ++slot) {
     auto& g = s.general(slot);
+    a.text(g.name, kLongestName);
     a.number(g.owner, 0, n);
     a.number(g.target, 0, n);
     a.number(g.age, 0, 200);
@@ -197,7 +190,8 @@ void transfer(A& a, State& s) {
   if constexpr (A::loading) s.history.assign(static_cast<std::size_t>(years), std::vector<YearRecord>(static_cast<std::size_t>(n)));
   for (auto& year : s.history)
     for (auto& r : year)
-      for (auto* v : {&r.area, &r.population, &r.soldiers, &r.scientists, &r.money, &r.grain, &r.scienceLevels})
+      for (auto* v : {&r.area, &r.soldiers, &r.scientists, &r.money, &r.grain, &r.peasants, &r.harvest, &r.levels[0], &r.levels[1],
+                      &r.levels[2], &r.levels[3], &r.levels[4], &r.levels[5]})
         a.number(*v, 0, kHuge);
 }
 
@@ -235,6 +229,15 @@ void checkConsistency(const GameState& s) {
 }
 
 }  // namespace
+
+std::uint32_t crc32(const char* data, std::size_t size) {
+  std::uint32_t crc = 0xffffffffu;
+  for (std::size_t i = 0; i < size; ++i) {
+    crc ^= static_cast<unsigned char>(data[i]);
+    for (int k = 0; k < 8; ++k) crc = (crc >> 1) ^ (0xedb88320u & (0u - (crc & 1u)));
+  }
+  return ~crc;
+}
 
 std::string saveGame(const GameState& state) {
   Writer body;

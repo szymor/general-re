@@ -55,12 +55,15 @@ bool payGroup(Country& c, int country, int group, int& people, int& idle, Events
   if (c.money < due) {
     const int surplus = c.grain - trunc(static_cast<Real>(sowable(c)) * c.sciences[Agrarian].value + 1);
     if (surplus > 0) {
-      c.money += trunc(static_cast<Real>(surplus) * c.sciences[Financial].value);
+      const int worth = trunc(static_cast<Real>(surplus) * c.sciences[Financial].value);
+      events.push_back({EventType::GrainSold, country, 0, 0, 0, {group, worth}});
+      c.money += worth;
       c.grain -= surplus;
     }
   }
   if (c.money >= due) {
     c.money -= due;
+    events.push_back({EventType::WagesPaid, country, 0, 0, 0, {group, due}});
     return false;
   }
   const int paid = c.money;
@@ -85,8 +88,13 @@ void runEconomy(GameState& state, Events& events) {
   for (int i = 1; i <= state.countryCount; ++i) {
     auto& c = state.country(i);
     if (!c.alive) continue;
+    const int grain = c.grain, people = c.population();
     harvest(c);
+    const int worth = roundEven(static_cast<Real>(c.grain - grain) * c.sciences[Financial].value);
+    events.push_back({EventType::GrainHarvested, i, 0, 0, 0, {c.grain - grain, worth}});
     growPopulation(c);
+    const bool full = c.population() + 1 > populationLimit(c);
+    events.push_back({EventType::PopulationGrew, i, 0, 0, 0, {c.population() - people, full}});
     advanceSciences(state, i, events);
     payWages(c, i, events);
   }

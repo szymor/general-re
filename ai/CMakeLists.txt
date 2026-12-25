@@ -28,8 +28,9 @@ foreach(name ${SCRIPTS})
 endforeach()
 string(REPLACE ";" "," SCRIPT_LIST "${SCRIPT_FILES}")
 add_custom_command(OUTPUT ${EMBEDDED}
-  COMMAND ${CMAKE_COMMAND} -DOUTPUT=${EMBEDDED} "-DSCRIPTS=${SCRIPT_LIST}" -P ${CMAKE_CURRENT_SOURCE_DIR}/embed.cmake
-  DEPENDS ${SCRIPT_FILES} embed.cmake VERBATIM)
+  COMMAND ${CMAKE_COMMAND} -DOUTPUT=${EMBEDDED} "-DSCRIPTS=${SCRIPT_LIST}" -DFUNCTION=embeddedScripts
+    -P ${PROJECT_SOURCE_DIR}/cmake/embed.cmake
+  DEPENDS ${SCRIPT_FILES} ${PROJECT_SOURCE_DIR}/cmake/embed.cmake VERBATIM)
 
 add_library(general_ai STATIC script_host.cpp ${EMBEDDED})
 target_include_directories(general_ai PUBLIC ${PROJECT_SOURCE_DIR})

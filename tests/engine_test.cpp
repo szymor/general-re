@@ -324,8 +324,8 @@ TEST(Economy, UnpaidPeopleLeaveTheirPosts) {
   payWages(c, 1, events);
   EXPECT_LT(c.soldiers, 300);
   EXPECT_EQ(c.unassignedSoldiers, c.soldiers);
-  ASSERT_EQ(events.size(), 1u);
-  EXPECT_EQ(events[0].type, EventType::WagesShort);
+  ASSERT_FALSE(events.empty());
+  EXPECT_EQ(events.back().type, EventType::WagesShort);
 }
 
 TEST(Game, EndsInADraw) {

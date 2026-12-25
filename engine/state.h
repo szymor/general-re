@@ -17,6 +17,7 @@ inline constexpr int kSciences = 6;
 inline constexpr int kTroopTypes = 3;
 inline constexpr int kBattleOrders = 8;
 inline constexpr int kLastYear = 120;
+inline constexpr std::size_t kLongestName = 80;  // bytes of UTF-8, for rulers and generals
 
 enum Science { Urban, Demographic, Agrarian, Financial, Military, Scientific };
 enum TroopType { Knights, Archers, Cavalry };
@@ -48,6 +49,7 @@ struct Relation {
 
 struct Country {
   std::string name;
+  std::string ruler;  // name of the player
   Controller controller = Controller::Computer;
   std::string script;   // computer player's script name
   int personality = 1;  // 1..3
@@ -87,6 +89,7 @@ struct General {
   int morale = 100;
   int grade = 1;
   Duty duty = Duty::Rest;
+  std::string name{};  // empty: clients choose one
 };
 
 // Generals of country c use the slots c, c+20, c+40, ...
@@ -120,7 +123,8 @@ struct Rules {
 };
 
 struct YearRecord {
-  int area = 0, population = 0, soldiers = 0, scientists = 0, money = 0, grain = 0, scienceLevels = 0;
+  int area = 0, soldiers = 0, scientists = 0, money = 0, grain = 0, peasants = 0, harvest = 0;
+  std::array<int, kSciences> levels{};
   bool operator==(const YearRecord&) const = default;
 };
 

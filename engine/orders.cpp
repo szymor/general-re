@@ -165,6 +165,12 @@ OrderResult apply(GameState& state, int country, const Order& order) {
   return OrderResult::Invalid;
 }
 
+bool nameGeneral(GameState& state, int country, int slot, const std::string& name) {
+  if (!ownsGeneral(state, country, slot) || name.size() > kLongestName) return false;
+  state.general(slot).name = name;
+  return true;
+}
+
 void finishTurn(GameState& state, int country) {
   if (country < 1 || country > state.countryCount || !state.country(country).alive) return;
   auto& c = state.country(country);

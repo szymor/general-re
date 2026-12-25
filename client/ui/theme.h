@@ -1,0 +1,58 @@
+#pragma once
+#include <wx/graphics.h>
+#include <wx/wx.h>
+
+#include <string>
+
+namespace general::ui {
+
+inline wxString w(const std::string& text) { return wxString::FromUTF8(text.c_str(), text.size()); }
+inline std::string u(const wxString& text) { return std::string(text.utf8_str()); }
+
+// One set of colours on every system, whatever theme it uses.
+namespace colour {
+inline const wxColour paper{250, 249, 245}, ink{32, 34, 40}, quiet{120, 122, 128}, line{196, 194, 186}, navy{24, 40, 104},
+    accent{46, 92, 160}, accentLight{221, 232, 247}, good{0, 112, 48}, bad{190, 24, 24}, money{128, 100, 0}, info{24, 72, 184},
+    science{16, 32, 128}, skyTop{122, 146, 176}, skyBottom{232, 206, 164}, shadow{0, 0, 0, 70}, button{240, 238, 230}, field{255, 255, 255};
+}
+
+wxFont font(const wxWindow* window, double size = 1.0, bool bold = false);
+wxColour countryColour(int country);
+
+enum class Icon { None, Next, Help, Computer, Exit, Save, Options, Map, Back, Flag, Graph, Rest, General, Globe, Folder, Table, Info, Target, Book, Shield };
+void drawIcon(wxGraphicsContext& gc, Icon icon, const wxRect2DDouble& area, const wxColour& ink);
+
+// Splits a text into lines no wider than `width`; \n always starts a new one.
+wxArrayString wrapText(wxDC& dc, const wxString& text, int width);
+
+bool ask(wxWindow* parent, const std::string& text);
+void tell(wxWindow* parent, const std::string& text);
+
+// Base of the window's pages: the sky-coloured background.
+class Page : public wxPanel {
+public:
+  explicit Page(wxWindow* parent);
+
+protected:
+  virtual void decorate(wxDC&) {}  // drawn over the background
+};
+
+// A white sheet with a shadow and an optional title above it. Put controls into body().
+class Card : public wxPanel {
+public:
+  explicit Card(wxWindow* parent, const std::string& title = {});
+  wxSizer* body() { return body_; }
+  void setTitle(const std::string& title, const wxColour& ink = colour::ink);
+  wxRect sheet() const;
+
+private:
+  int titleHeight() const;
+  std::string title_;
+  wxColour titleInk_ = colour::ink;
+  wxBoxSizer* body_;
+};
+
+// Paints what lies behind a control: the sheet of a card or the sky of a page.
+void paintBehind(wxDC& dc, wxWindow* window);
+
+}  // namespace general::ui

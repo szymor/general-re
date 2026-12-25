@@ -9,6 +9,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(GENERAL_BUILD_TESTS "Build the tests" ON)
+option(GENERAL_BUILD_CLIENT "Build the game window (needs wxWidgets)" ON)
 option(GENERAL_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
 
 add_library(general_warnings INTERFACE)
@@ -20,6 +21,7 @@ endif()
 
 add_subdirectory(engine)
 add_subdirectory(ai)
+add_subdirectory(client)
 add_subdirectory(tools/cli)
 if(GENERAL_BUILD_TESTS)
   enable_testing()

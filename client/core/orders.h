@@ -1,0 +1,45 @@
+#pragma once
+#include <string>
+
+#include "engine/state.h"
+
+namespace general {
+
+// What the buttons of the game window do and show, without the window.
+
+// During a human's turn, soldiers at home wait without a post, where they can be moved or
+// dismissed. finishTurn() sends them back to home defence.
+void gatherSoldiers(GameState& state, int country);
+int soldiersAtHome(const GameState& state, int country);
+
+// Gives a general an order. Soldiers of a border he leaves go home.
+bool orderGeneral(GameState& state, int country, int slot, Duty duty, int target);
+bool dismissGeneral(GameState& state, int country, int slot);
+void restAllGenerals(GameState& state, int country);
+// Sets the size of the army at a border, divided evenly into the three types.
+bool setArmy(GameState& state, int country, int target, int soldiers);
+
+// Most people who can be recruited so that their wages can be paid from the money left and
+// half of the coming harvest (the > button).
+int payableRecruits(const GameState& state, int country, bool soldiers);
+
+int scientistsForDiscovery(const Country& c, int science);  // to make it this year
+int yearsToDiscovery(const Country& c, int science);        // 99 if longer or never
+
+struct Forecast {
+  int grain = 0;      // to be harvested
+  int people = 0;     // growth
+  int scientistWages = 0, soldierWages = 0;
+  int balance = 0;    // value of half the harvest, less wages
+  bool unpaidScientists = false, unpaidSoldiers = false;  // the money will not suffice
+};
+// What to expect at the end of the year if no land is lost or won.
+Forecast forecast(const GameState& state, int country);
+
+// Rough difficulty in percent; the largest map with 20 countries is 100.
+int difficultyPercent(int width, int countries);
+
+std::string countryName(const GameState& state, int country);
+std::string generalName(const GameState& state, int slot);
+
+}  // namespace general

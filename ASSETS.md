@@ -1,0 +1,10 @@
+# Origin of resources
+
+Every text, picture or sound that was not made for this port is listed here.
+
+| File | Origin | Licence |
+|---|---|---|
+| `client/lang/battle_en.lang`, `client/lang/battle_ru.lang` | Battle descriptions of The General 4.5h (NewGame Software), unchanged, including the ethnic insults (owner's decision, 2026-12-24) | **Not free.** The original may be passed on only as an unchanged package; its readme and help give no permission to reuse parts. Publishing these files is a legal risk |
+| `client/lang/text_en.lang`, `client/lang/text_ru.lang` | Written for the port. Names of countries, generals and rulers and many short labels and messages follow the original | Port, with the reservation above for texts taken over |
+
+The pictures (start page, icons, faces) are drawn by the program and are placeholders until stage 6. There is no music yet.

@@ -1,0 +1,38 @@
+# The languages are compiled in, so that they are always found.
+set(LANGUAGE_FILES)
+foreach(language en ru)
+  foreach(part battle text help)
+    list(APPEND LANGUAGE_FILES ${CMAKE_CURRENT_SOURCE_DIR}/lang/${part}_${language}.lang)
+  endforeach()
+endforeach()
+string(REPLACE ";" "," LANGUAGE_LIST "${LANGUAGE_FILES}")
+set(EMBEDDED ${CMAKE_CURRENT_BINARY_DIR}/embedded_texts.cpp)
+add_custom_command(OUTPUT ${EMBEDDED}
+  COMMAND ${CMAKE_COMMAND} -DOUTPUT=${EMBEDDED} "-DSCRIPTS=${LANGUAGE_LIST}" -DFUNCTION=embeddedTexts
+    -P ${PROJECT_SOURCE_DIR}/cmake/embed.cmake
+  DEPENDS ${LANGUAGE_FILES} ${PROJECT_SOURCE_DIR}/cmake/embed.cmake VERBATIM)
+
+# Everything that can be tested without a window.
+add_library(general_client_core STATIC
+  core/files.cpp core/orders.cpp core/records.cpp core/report.cpp core/session.cpp core/texts.cpp ${EMBEDDED})
+target_link_libraries(general_client_core PUBLIC general_ai general_engine PRIVATE general_warnings)
+
+if(NOT GENERAL_BUILD_CLIENT)
+  return()
+endif()
+find_package(wxWidgets 3.2 COMPONENTS core base)
+if(NOT wxWidgets_FOUND)
+  message(WARNING "wxWidgets 3.2 or newer was not found; the game window will not be built")
+  return()
+endif()
+
+add_executable(general WIN32 MACOSX_BUNDLE
+  ui/frame.cpp ui/game_page.cpp ui/main.cpp ui/other_pages.cpp ui/start_pages.cpp ui/theme.cpp ui/war_tabs.cpp ui/widgets.cpp)
+target_compile_definitions(general PRIVATE GENERAL_VERSION="${PROJECT_VERSION}")
+if(TARGET wxWidgets::wxWidgets)
+  target_link_libraries(general PRIVATE wxWidgets::wxWidgets)
+else()
+  include(${wxWidgets_USE_FILE})
+  target_link_libraries(general PRIVATE ${wxWidgets_LIBRARIES})
+endif()
+target_link_libraries(general PRIVATE general_client_core general_warnings)

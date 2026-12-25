@@ -1,0 +1,46 @@
+# The game window
+
+Single-player and hot-seat play. Playing over a network comes in stage 5.
+
+## Build and run
+
+Needs CMake 3.24, a C++20 compiler and wxWidgets 3.2 or newer (Arch: `wxwidgets-gtk3`, Debian: `libwxgtk3.2-dev`).
+
+```bash
+cmake -B build -G Ninja && cmake --build build
+```
+
+```bash
+./build/client/general
+```
+
+`-DGENERAL_BUILD_CLIENT=OFF` leaves the window out. So far it has been built and tried only on Linux with GTK 3.
+
+## Files of the player
+
+Settings, the Hall of Fame, the automatic save and the folder `scripts` for own computer players are in the user's data folder (on Linux `~/.general`). The options page shows the path. The variable `GENERAL_DATA` names another folder.
+
+## Structure
+
+| Folder | Content |
+|---|---|
+| `client/core` | No windows: turns and saves (`session`), texts, reports, orders and forecasts, Hall of Fame, settings. Tested by `tests/client_test.cpp` |
+| `client/ui` | wxWidgets. Buttons, sliders, tables, map and graphs are drawn by the program and look the same everywhere. Text fields, lists of choices, menus, message boxes and file dialogs are the system's own |
+| `client/lang` | Texts, compiled into the program |
+
+**New language:** copy the three `*_en.lang` files, translate the right-hand sides, and add the code to `Texts::languages()` and `client/CMakeLists.txt`. A test reports missing texts and placeholders.
+
+**Saves** (`.general`) hold the engine's save (version 2) and what the client adds: whose turn it is, the last year's events and map, and the generals' names. They are checked when loaded.
+
+## Differences from the original
+
+| Original | Port |
+|---|---|
+| *Next* works only after sowing | Always works, but asks if nothing is sown |
+| No warning about unpaid wages | Red notice on the Economy page and a question before the turn ends |
+| *Die after move* unexplained | Explained in the options: an old general skips his last order |
+| Saving to fixed places | Any file; an automatic save every year except in Expert games, continued from the start page |
+| Export as XML | Table as CSV, graph as PNG |
+| 3D graphs, scrolling help, *hide graphics* | Left out |
+| Music | Waits for stage 6 |
+| Game difficulty in % | Shown, but the formula is a guess (100 % at the largest settings, as in the original) |
