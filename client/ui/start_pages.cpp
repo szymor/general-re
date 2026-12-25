@@ -81,13 +81,13 @@ wxBitmap titleLetters(wxWindow* window, double scale) {
 }
 
 // The part of a picture that fills the page without distortion; centre is what stays in the middle, across the picture.
-wxImage fillPage(const wxImage& whole, const wxSize& size, double scale, double centre) {
+wxImage fillPage(const wxImage& whole, const wxSize& size, double scale, double centre, double down = 0.5) {
   const int width = std::max(1, wxRound(size.x * scale)), height = std::max(1, wxRound(size.y * scale));
   if (!whole.IsOk()) return {};
   const double zoom = std::max(static_cast<double>(width) / whole.GetWidth(), static_cast<double>(height) / whole.GetHeight());
   const int w = std::min(whole.GetWidth(), wxRound(width / zoom)), h = std::min(whole.GetHeight(), wxRound(height / zoom));
   const int x = std::clamp(wxRound(whole.GetWidth() * centre - w / 2.0), 0, whole.GetWidth() - w);
-  auto image = whole.GetSubImage(wxRect(x, (whole.GetHeight() - h) / 2, w, h));
+  auto image = whole.GetSubImage(wxRect(x, wxRound((whole.GetHeight() - h) * down), w, h));
   image.Rescale(width, height, wxIMAGE_QUALITY_HIGH);
   return image;
 }
@@ -108,7 +108,28 @@ wxBitmap titlePicture(const wxSize& size, double scale) {
   return wxBitmap(image, wxBITMAP_SCREEN_DEPTH, scale);
 }
 
+// A line of text in the middle of a card.
+Label* centred(Card* card, const std::string& text, double size, const wxColour& ink) {
+  auto* label = new Label(card, text, size, size > 1, Label::Align::Centre);
+  label->set(text, ink);
+  card->body()->Add(label, 0, wxEXPAND | wxALL, card->FromDIP(kGap));
+  return label;
+}
+
 }  // namespace
+
+bool PagePicture::draw(wxDC& dc, const wxWindow& page, const wxPoint& offset) {
+  const auto size = page.GetClientSize();
+  if (size.x <= 0 || size.y <= 0) return true;
+  if (size_ != size) {
+    const double scale = page.GetContentScaleFactor();
+    const auto image = fillPage(embeddedPicture(name_), size, scale, 0.5, down_);
+    bitmap_ = image.IsOk() ? wxBitmap(image, wxBITMAP_SCREEN_DEPTH, scale) : wxBitmap();
+    size_ = size;
+  }
+  if (bitmap_.IsOk()) dc.DrawBitmap(bitmap_, -offset.x, -offset.y);
+  return bitmap_.IsOk();
+}
 
 void StartPage::decorate(wxDC& dc) {
   const auto size = GetClientSize();
@@ -263,8 +284,38 @@ CountryPage::CountryPage(MainFrame& frame, const GameSetup& setup) : Page(&frame
   side->Add(new Button(this, tr("choose.other.map"), Icon::Back, [this] { frame_.showNewGame(); }), 0, wxEXPAND);
   side->SetMinSize(FromDIP(wxSize(290, -1)));
   row->Add(side, 0, wxEXPAND | wxTOP | wxRIGHT | wxBOTTOM, FromDIP(12));
-  SetSizer(row);
+  choice_ = row;
+
+  ready_ = new wxBoxSizer(wxVERTICAL);
+  ready_->AddStretchSpacer();
+  auto* call = new Card(this);
+  number_ = centred(call, "", 2.0, colour::navy);
+  centred(call, tr("choose.get.ready"), 1.2, colour::ink);
+  centred(call, tr("ready.others"), 1.0, colour::quiet);
+  go_ = new Button(call, tr("ready.go"), Icon::Next, [this] { getReady(false); });
+  call->body()->Add(go_, 0, wxALIGN_CENTRE | wxALL, FromDIP(kGap));
+  call->SetMinSize(FromDIP(wxSize(420, -1)));
+  ready_->Add(call, 0, wxALIGN_CENTRE | wxBOTTOM, FromDIP(24));
+
+  auto* all = new wxBoxSizer(wxVERTICAL);
+  all->Add(choice_, 1, wxEXPAND);
+  all->Add(ready_, 1, wxEXPAND);
+  SetSizer(all);
   nextPlayer();
+}
+
+void CountryPage::background(wxDC& dc, const wxPoint& offset, const wxSize& size) {
+  if (!gettingReady_ || !cards_.draw(dc, *this, offset)) Page::background(dc, offset, size);
+}
+
+void CountryPage::getReady(bool on) {
+  gettingReady_ = on;
+  GetSizer()->Show(choice_, !on, true);
+  GetSizer()->Show(ready_, on, true);
+  Layout();
+  Refresh();
+  if (on) go_->SetFocus();
+  else name_->SetFocus();
 }
 
 void CountryPage::nextPlayer() {
@@ -276,6 +327,8 @@ void CountryPage::nextPlayer() {
   countryName_->set("–");
   details_->set(tr("choose.click"));
   confirm_->Enable(false);
+  number_->set(tr("choose.number", static_cast<int>(chosen_.size()) + 1), colour::navy);
+  getReady(humans_ > 1);
 }
 
 void CountryPage::choose(int country) {
@@ -312,17 +365,7 @@ void CountryPage::confirm() {
 // --- Between two players ---
 
 void ReadyPage::background(wxDC& dc, const wxPoint& offset, const wxSize& size) {
-  static const wxImage map = embeddedPicture("map");
-  const auto page = GetClientSize();
-  if (page.x <= 0 || page.y <= 0) return;
-  if (pictureSize_ != page) {
-    const double scale = GetContentScaleFactor();
-    const auto image = fillPage(map, page, scale, 0.5);
-    picture_ = image.IsOk() ? wxBitmap(image, wxBITMAP_SCREEN_DEPTH, scale) : wxBitmap();
-    pictureSize_ = page;
-  }
-  if (picture_.IsOk()) dc.DrawBitmap(picture_, -offset.x, -offset.y);
-  else Page::background(dc, offset, size);
+  if (!map_.draw(dc, *this, offset)) Page::background(dc, offset, size);
 }
 
 ReadyPage::ReadyPage(MainFrame& frame) : Page(&frame) {
@@ -331,15 +374,10 @@ ReadyPage::ReadyPage(MainFrame& frame) : Page(&frame) {
   auto* all = new wxBoxSizer(wxVERTICAL);
   all->AddStretchSpacer();
   auto* card = new Card(this);
-  const auto line = [&](const std::string& text, double size, const wxColour& ink) {
-    auto* label = new Label(card, text, size, size > 1, Label::Align::Centre);
-    label->set(text, ink);
-    card->body()->Add(label, 0, wxEXPAND | wxALL, FromDIP(8));
-  };
-  line(tr("ready.title"), 1.2, colour::quiet);
-  line(s.country(c).ruler, 2.4, colour::navy);
-  line(countryName(s, c) + ", " + tr("year", s.year), 1.4, colour::ink);
-  if (frame.session->humansLeft() > 1) line(tr("ready.others"), 1.0, colour::quiet);
+  centred(card, tr("ready.title"), 1.2, colour::quiet);
+  centred(card, s.country(c).ruler, 2.4, colour::navy);
+  centred(card, countryName(s, c) + ", " + tr("year", s.year), 1.4, colour::ink);
+  if (frame.session->humansLeft() > 1) centred(card, tr("ready.others"), 1.0, colour::quiet);
   auto* go = new Button(card, tr("ready.go"), Icon::Next, [&frame] { frame.showGame(); });
   card->body()->Add(go, 0, wxALIGN_CENTRE | wxALL, FromDIP(12));
   card->SetMinSize(FromDIP(wxSize(460, -1)));

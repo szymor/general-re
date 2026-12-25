@@ -9,6 +9,20 @@ namespace general::ui {
 
 inline constexpr int kGap = 8;  // between things on a page
 
+// A picture from assets/ that fills a page; what does not fit is cut off.
+class PagePicture {
+public:
+  explicit PagePicture(std::string name, double down = 0.5) : name_(std::move(name)), down_(down) {}
+  // Draws the part that starts at offset; false if there is no picture.
+  bool draw(wxDC& dc, const wxWindow& page, const wxPoint& offset);
+
+private:
+  std::string name_;
+  double down_;  // which part to keep when the picture is too high: 0 the top, 1 the bottom
+  wxBitmap bitmap_;  // fits size_
+  wxSize size_;
+};
+
 class StartPage : public Page {
 public:
   explicit StartPage(MainFrame& frame);
@@ -38,8 +52,10 @@ private:
 class CountryPage : public Page {
 public:
   CountryPage(MainFrame& frame, const GameSetup& setup);
+  void background(wxDC& dc, const wxPoint& offset, const wxSize& size) override;
 
 private:
+  void getReady(bool on);  // the screen before each of several people chooses
   void nextPlayer();
   void choose(int country);
   void confirm();
@@ -53,6 +69,11 @@ private:
   wxTextCtrl* name_;
   Button* confirm_;
   MapView* map_;
+  bool gettingReady_ = false;
+  wxSizer *choice_, *ready_;
+  Label* number_;
+  Button* go_;
+  PagePicture cards_{"cards", 0.15};
 };
 
 // Between two players at the same computer.
@@ -62,8 +83,7 @@ public:
   void background(wxDC& dc, const wxPoint& offset, const wxSize& size) override;
 
 private:
-  wxBitmap picture_;  // fits pictureSize_
-  wxSize pictureSize_;
+  PagePicture map_{"map"};
 };
 
 class HallPage : public Page {

@@ -26,7 +26,7 @@ start.options = Настройка
 start.help = Помощь
 start.authors = Об авторах
 start.exit = Выход
-authors.text = Игру «Генерал» создала компания NewGame Software (2000–2003).\n\nЭто перенос версии 4.5h на Windows, Linux и macOS.\n\nКартина на титуле: Ян Матейко, «Грюнвальдская битва», 1878, Национальный музей в Варшаве.\n\nКарта: Абрахам Ортелий, «Europae», 1570. Источник: gallica.bnf.fr / Bibliothèque nationale de France.
+authors.text = Игру «Генерал» создала компания NewGame Software (2000–2003).\n\nЭто перенос версии 4.5h на Windows, Linux и macOS.\n\nКартины: Ян Матейко, «Грюнвальдская битва», 1878, Национальный музей в Варшаве; Караваджо, «Шулеры», ок. 1595, Художественный музей Кимбелла.\n\nКарта: Абрахам Ортелий, «Europae», 1570. Источник: gallica.bnf.fr / Bibliothèque nationale de France.
 
 level.training = Тренировка
 level.normal = Обычный
@@ -47,6 +47,8 @@ new.choose = Выбрать территорию
 
 choose.title = Выберите страну
 choose.player = Игрок {0}: выберите страну
+choose.number = Игрок {0}
+choose.get.ready = Приготовьтесь выбирать страну
 choose.country = Страна
 choose.name = Ваше имя
 choose.confirm = Подтвердить

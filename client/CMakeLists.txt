@@ -27,7 +27,7 @@ if(NOT wxWidgets_FOUND)
 endif()
 
 set(PICTURES)
-foreach(picture map.jpg title.jpg title_en.png title_ru.png)
+foreach(picture cards.jpg map.jpg title.jpg title_en.png title_ru.png)
   list(APPEND PICTURES ${PROJECT_SOURCE_DIR}/assets/${picture})
 endforeach()
 string(REPLACE ";" "," PICTURE_LIST "${PICTURES}")
