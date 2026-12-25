@@ -116,7 +116,7 @@ For each item below I bring you candidates to view or listen to, with source and
 
 | # | Item | Note |
 |---|---|---|
-| 1 | Title background (`g45m.gif`) | Looks like an old painting; if identified as public domain, a clean copy could replace it |
+| 1 | Title background (`g45m.gif`) | **Decided:** Jan Matejko, *Battle of Grunwald* (public domain). The original shows part of Franz Roubaud's *Battle of Borodino* panorama, 1912 |
 | 2 | Game title and logo (3 GIFs) | |
 | 3 | Start form background (`start_fon.bmp`) | |
 | 4 | Sky background (`fon_2.gif`) | Simple gradient, easy to recreate |

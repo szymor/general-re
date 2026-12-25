@@ -1,16 +1,25 @@
+#include <wx/image.h>
+#include <wx/mstream.h>
+
 #include <algorithm>
-#include <memory>
+#include <map>
 #include <random>
+#include <string>
 
 #include "client/core/orders.h"
 #include "client/core/texts.h"
 #include "client/ui/pages.h"
 #include "engine/game.h"
 
+namespace general {
+std::map<std::string, std::string> embeddedPictures();  // made by CMake from assets/
+}
+
 namespace general::ui {
 namespace {
 
 constexpr int kRulers = 11;
+constexpr double kTitleCentre = 0.53;  // what is in the middle of the page, across the picture
 
 std::uint32_t randomSeed() { return std::random_device{}(); }
 
@@ -51,55 +60,48 @@ StartPage::StartPage(MainFrame& frame) : Page(&frame) {
   SetSizer(row);
 }
 
+namespace {
+
+// The title picture fills the page; what does not fit is cut off.
+wxBitmap titlePicture(const wxSize& size, double scale) {
+  static const wxImage whole = [] {
+    const auto files = embeddedPictures();
+    const auto& data = files.at("title");
+    wxMemoryInputStream stream(data.data(), data.size());
+    return wxImage(stream, wxBITMAP_TYPE_JPEG);
+  }();
+  const int width = std::max(1, wxRound(size.x * scale)), height = std::max(1, wxRound(size.y * scale));
+  if (!whole.IsOk()) return {};
+  const double zoom = std::max(static_cast<double>(width) / whole.GetWidth(), static_cast<double>(height) / whole.GetHeight());
+  const int w = std::min(whole.GetWidth(), wxRound(width / zoom)), h = std::min(whole.GetHeight(), wxRound(height / zoom));
+  // Grand Duke Vytautas, in red, stays visible left of the menu.
+  const int x = std::clamp(wxRound(whole.GetWidth() * kTitleCentre - w / 2.0), 0, whole.GetWidth() - w);
+  auto image = whole.GetSubImage(wxRect(x, (whole.GetHeight() - h) / 2, w, h));
+  image.Rescale(width, height, wxIMAGE_QUALITY_HIGH);
+  // Darker behind the title at the top and the version at the bottom.
+  auto* p = image.GetData();
+  for (int y = 0; y < height; ++y) {
+    const double at = static_cast<double>(y) / height;
+    const double light = std::min({1.0, 0.45 + at * 2.2, 0.55 + (1 - at) * 7});
+    for (int i = 0; i < 3 * width; ++i, ++p) *p = static_cast<unsigned char>(*p * light);
+  }
+  return wxBitmap(image, wxBITMAP_SCREEN_DEPTH, scale);
+}
+
+}  // namespace
+
 void StartPage::decorate(wxDC& dc) {
-  // A placeholder until a picture is chosen: hills, a fortress and tents.
   const auto size = GetClientSize();
-  const double W = size.x, H = size.y;
-  const std::unique_ptr<wxGraphicsContext> gc(wxGraphicsContext::CreateFromUnknownDC(dc));
-  gc->SetPen(*wxTRANSPARENT_PEN);
-  gc->SetBrush(wxColour(255, 240, 200, 150));
-  gc->DrawEllipse(W * 0.44, H * 0.42, H * 0.16, H * 0.16);
-  const auto hill = [&](double left, double top, double bend, const wxColour& ink) {
-    auto path = gc->CreatePath();
-    path.MoveToPoint(0, H);
-    path.AddLineToPoint(0, H * left);
-    path.AddCurveToPoint(W * 0.3, H * (top - bend), W * 0.6, H * (top + bend), W, H * top);
-    path.AddLineToPoint(W, H);
-    path.CloseSubpath();
-    gc->SetBrush(ink);
-    gc->FillPath(path);
-  };
-  hill(0.66, 0.62, 0.12, wxColour(136, 146, 150));
-  // The fortress.
-  const double s = H / 100, x = W * 0.20, y = H * 0.60;
-  gc->SetBrush(wxColour(92, 96, 104));
-  gc->DrawRectangle(x - 14 * s, y - 9 * s, 28 * s, 16 * s);
-  for (const double tower : {-16.0, -3.5, 9.0}) {
-    const double high = tower == -3.5 ? 19 : 14;
-    gc->DrawRectangle(x + tower * s, y - high * s, 7 * s, (high + 7) * s);
-    for (int i = 0; i < 3; ++i) gc->DrawRectangle(x + (tower + i * 2.6) * s, y - (high + 1.6) * s, 1.8 * s, 1.8 * s);
+  if (size.x <= 0 || size.y <= 0) return;
+  if (pictureSize_ != size) {
+    picture_ = titlePicture(size, GetContentScaleFactor());
+    pictureSize_ = size;
   }
-  gc->SetPen(gc->CreatePen(wxGraphicsPenInfo(wxColour(70, 60, 50), 0.4 * s)));
-  gc->StrokeLine(x, y - 20 * s, x, y - 29 * s);
-  gc->SetPen(*wxTRANSPARENT_PEN);
-  gc->SetBrush(wxColour(180, 40, 36));
-  gc->DrawRectangle(x, y - 29 * s, 7 * s, 4 * s);
-  hill(0.74, 0.76, 0.05, wxColour(112, 128, 92));
-  for (int i = 0; i < 5; ++i) {
-    const double tx = W * (0.08 + 0.11 * i), ty = H * (0.86 + 0.02 * (i % 2)), t = (7 + i % 3) * s;
-    wxPoint2DDouble tent[] = {{tx - t, ty}, {tx, ty - t * 1.3}, {tx + t, ty}};
-    gc->SetBrush(i % 2 == 0 ? wxColour(226, 214, 184) : wxColour(204, 188, 150));
-    gc->DrawLines(3, tent);
-    wxPoint2DDouble door[] = {{tx - t * 0.2, ty}, {tx, ty - t * 0.7}, {tx + t * 0.2, ty}};
-    gc->SetBrush(wxColour(90, 70, 50));
-    gc->DrawLines(3, door);
-  }
-  hill(0.93, 0.95, 0.03, wxColour(78, 94, 62));
-  gc->Flush();
+  if (picture_.IsOk()) dc.DrawBitmap(picture_, 0, 0);
   dc.SetFont(font(this, 4.2, true));
   const auto title = w(tr("title"));
   const int at = FromDIP(44);
-  dc.SetTextForeground(wxColour(60, 60, 70));
+  dc.SetTextForeground(wxColour(20, 14, 10));
   dc.DrawText(title, at + FromDIP(2), at + FromDIP(2));
   dc.SetTextForeground(*wxWHITE);
   dc.DrawText(title, at, at);

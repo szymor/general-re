@@ -15,6 +15,8 @@ public:
 
 private:
   void decorate(wxDC& dc) override;
+  wxBitmap picture_;  // fits pictureSize_
+  wxSize pictureSize_;
 };
 
 class NewGamePage : public Page {

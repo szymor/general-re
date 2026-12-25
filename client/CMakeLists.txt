@@ -26,8 +26,16 @@ if(NOT wxWidgets_FOUND)
   return()
 endif()
 
+set(PICTURES ${PROJECT_SOURCE_DIR}/assets/title.jpg)
+set(EMBEDDED_PICTURES ${CMAKE_CURRENT_BINARY_DIR}/embedded_pictures.cpp)
+add_custom_command(OUTPUT ${EMBEDDED_PICTURES}
+  COMMAND ${CMAKE_COMMAND} -DOUTPUT=${EMBEDDED_PICTURES} "-DSCRIPTS=${PICTURES}" -DFUNCTION=embeddedPictures
+    -P ${PROJECT_SOURCE_DIR}/cmake/embed.cmake
+  DEPENDS ${PICTURES} ${PROJECT_SOURCE_DIR}/cmake/embed.cmake VERBATIM)
+
 add_executable(general WIN32 MACOSX_BUNDLE
-  ui/frame.cpp ui/game_page.cpp ui/main.cpp ui/network_pages.cpp ui/other_pages.cpp ui/start_pages.cpp ui/theme.cpp ui/war_tabs.cpp ui/widgets.cpp)
+  ui/frame.cpp ui/game_page.cpp ui/main.cpp ui/network_pages.cpp ui/other_pages.cpp ui/start_pages.cpp ui/theme.cpp ui/war_tabs.cpp ui/widgets.cpp
+  ${EMBEDDED_PICTURES})
 target_compile_definitions(general PRIVATE GENERAL_VERSION="${PROJECT_VERSION}")
 if(TARGET wxWidgets::wxWidgets)
   target_link_libraries(general PRIVATE wxWidgets::wxWidgets)

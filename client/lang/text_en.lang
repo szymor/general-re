@@ -25,7 +25,7 @@ start.options = Options
 start.help = Help
 start.authors = Authors
 start.exit = Exit
-authors.text = The General was created by NewGame Software (2000–2003).\n\nThis is a port of version 4.5h to Windows, Linux and macOS.
+authors.text = The General was created by NewGame Software (2000–2003).\n\nThis is a port of version 4.5h to Windows, Linux and macOS.\n\nTitle picture: Jan Matejko, “Battle of Grunwald”, 1878, National Museum in Warsaw.
 
 level.training = Training
 level.normal = Normal
