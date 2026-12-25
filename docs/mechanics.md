@@ -402,6 +402,7 @@ Difficulty does **not** change the computer players or the rules.
 |---|---|---|---|
 | Map size | free | free | 100 only |
 | Graphs of other countries during play | yes | no | no |
+| Whole map during play `0x525817` | yes | no | no |
 | Hall of Fame | no | yes | yes |
 | Saves lower the score | – | no | yes |
 | Automatic saving | yes | yes | no |

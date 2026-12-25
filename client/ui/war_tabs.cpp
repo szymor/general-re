@@ -28,10 +28,14 @@ public:
     map_->SetToolTip(w(tr("borders.map.tip")));
     middle->Add(map_, 1, wxEXPAND | wxBOTTOM, FromDIP(4));
     auto* views = new wxBoxSizer(wxHORIZONTAL);
-    world_ = new Toggle(this, tr("borders.world"), game_.frame().settings.flag("whole_world", false), false, [this] {
+    // Only Training shows more than the neighbours, as in the original.
+    const bool training = state().difficulty == Difficulty::Training;
+    world_ = new Toggle(this, tr("borders.world"), training && game_.frame().settings.flag("whole_world", false), false, [this] {
       game_.frame().settings.set("whole_world", world_->on());
       showMap();
     });
+    world_->Enable(training);
+    world_->SetToolTip(w(tr("borders.world.tip")));
     names_ = new Toggle(this, tr("borders.names"), game_.frame().settings.flag("map_names", true), false, [this] {
       game_.frame().settings.set("map_names", names_->on());
       map_->showNames(names_->on());
