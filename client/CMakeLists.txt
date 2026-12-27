@@ -32,6 +32,7 @@ foreach(picture cards.jpg map.jpg title.jpg title_en.png title_ru.png)
 endforeach()
 # The names of enum Icon in ui/theme.h.
 foreach(icon next help computer exit save options back new folder table people globe graph clear refresh warning
+    delighted pleased sad angry crushed
     landscape territory door question flag bin chart tent helmet)
   list(APPEND PICTURES ${PROJECT_SOURCE_DIR}/assets/icons/icon_${icon}.png)
 endforeach()

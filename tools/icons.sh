@@ -19,6 +19,11 @@ draw tango Edit-clear clear
 draw tango Utilities-system-monitor graph
 draw tango View-refresh refresh
 draw tango Emblem-important warning
+draw noto emoji_u1f60e delighted
+draw noto emoji_u1f642 pleased
+draw noto emoji_u1f622 sad
+draw noto emoji_u1f620 angry
+draw noto emoji_u1f629 crushed
 draw game mountains landscape
 draw game position-marker territory
 draw game exit-door door

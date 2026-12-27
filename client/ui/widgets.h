@@ -135,7 +135,7 @@ struct TableCell {
   wxColour ink = colour::ink;
   bool bold = false;
   wxColour swatch{};  // filled with this colour if valid
-  int face = -1;    // 0 hostile .. 4 friendly
+  Icon face = Icon::None;
 };
 
 class Table : public wxWindow {

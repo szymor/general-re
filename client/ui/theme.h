@@ -24,6 +24,7 @@ wxImage embeddedPicture(const std::string& name);
 
 // Coloured icons, and from Landscape on the shapes for large buttons; see kIcons and client/CMakeLists.txt.
 enum class Icon { None, Next, Help, Computer, Exit, Save, Options, Back, New, Folder, Table, People, Globe, Graph, Clear, Refresh, Warning,
+                  Delighted, Pleased, Sad, Angry, Crushed,  // a country's attitude
                   Landscape, Territory, Door, Question, Flag, Bin, Chart, Tent, Helmet };
 constexpr bool isLarge(Icon icon) { return icon >= Icon::Landscape; }
 void drawIcon(wxGraphicsContext& gc, const wxWindow* window, Icon icon, const wxRect2DDouble& area, const wxColour& ink, bool active);

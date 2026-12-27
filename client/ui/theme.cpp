@@ -200,6 +200,7 @@ namespace {
 
 // Same order as enum Icon.
 constexpr const char* kIcons[] = {"", "next", "help", "computer", "exit", "save", "options", "back", "new", "folder", "table", "people", "globe", "graph", "clear", "refresh", "warning",
+                                  "delighted", "pleased", "sad", "angry", "crushed",
                                   "landscape", "territory", "door", "question", "flag", "bin", "chart", "tent", "helmet"};
 static_assert(std::size(kIcons) == static_cast<std::size_t>(Icon::Helmet) + 1);
 

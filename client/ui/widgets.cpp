@@ -476,22 +476,6 @@ std::pair<int, int> Table::cellAt(const wxPoint& p) const {
 
 namespace {
 
-void drawFace(wxGraphicsContext& gc, const wxPoint2DDouble& c, double r, int mood) {
-  static const wxColour skin[] = {{238, 70, 60}, {244, 140, 60}, {250, 214, 80}, {190, 222, 90}, {120, 206, 100}};
-  mood = std::clamp(mood, 0, 4);
-  gc.SetPen(wxColour(60, 50, 30));
-  gc.SetBrush(skin[mood]);
-  gc.DrawEllipse(c.m_x - r, c.m_y - r, 2 * r, 2 * r);
-  gc.SetBrush(wxColour(40, 30, 20));
-  for (double side : {-0.36, 0.36}) gc.DrawEllipse(c.m_x + side * r - r * 0.09, c.m_y - r * 0.3, r * 0.18, r * 0.24);
-  auto path = gc.CreatePath();
-  const double bend = (mood - 2) * 0.3 * r;
-  path.MoveToPoint(c.m_x - r * 0.5, c.m_y + r * 0.42 - bend / 2);
-  path.AddQuadCurveToPoint(c.m_x, c.m_y + r * 0.42 + bend, c.m_x + r * 0.5, c.m_y + r * 0.42 - bend / 2);
-  gc.SetBrush(*wxTRANSPARENT_BRUSH);
-  gc.StrokePath(path);
-}
-
 }  // namespace
 
 void Table::paint() {
@@ -536,9 +520,10 @@ void Table::paint() {
         dc.SetBrush(cell.swatch);
         dc.DrawRectangle(r.x - pad + 1, y + 1, r.width + 2 * pad - 2, height - 2);
       }
-      if (cell.face >= 0) {
+      if (cell.face != Icon::None) {
         const std::unique_ptr<wxGraphicsContext> gc(wxGraphicsContext::Create(dc));
-        drawFace(*gc, {r.x + r.width / 2.0, y + height / 2.0}, height * 0.42, cell.face);
+        const int side = std::min(height - FromDIP(2), FromDIP(20));
+        drawIcon(*gc, this, cell.face, {r.x + (r.width - side) / 2.0, y + (height - side) / 2.0, static_cast<double>(side), static_cast<double>(side)}, cell.ink, true);
       }
       dc.SetFont(font(this, 1.0, cell.bold));
       dc.SetTextForeground(cell.ink);

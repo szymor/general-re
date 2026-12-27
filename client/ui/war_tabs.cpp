@@ -12,6 +12,11 @@
 namespace general::ui {
 namespace {
 
+// The same steps as in the original.
+Icon attitudeFace(int attitude) {
+  return attitude >= 80 ? Icon::Delighted : attitude >= 60 ? Icon::Pleased : attitude >= 40 ? Icon::Sad : attitude >= 20 ? Icon::Angry : Icon::Crushed;
+}
+
 class BordersTab : public TabPage {
 public:
   BordersTab(wxWindow* parent, GamePage& game) : TabPage(parent, game) {
@@ -107,7 +112,7 @@ public:
       const auto& k = s.country(c);
       const auto ink = known ? colour::ink : colour::quiet;
       std::vector<TableCell> row{{countryName(s, c), ink, c == me()}, {known ? std::to_string(k.area) : "…", ink}, {known ? std::to_string(k.population()) : "…", ink}, {}, {}};
-      if (known && c != me()) row[3].face = std::clamp(s.relation(c, me()).attitude / 20, 0, 4);
+      if (known && c != me()) row[3].face = attitudeFace(s.relation(c, me()).attitude);
       row[4].swatch = countryColour(c);
       rows.push_back(std::move(row));
     };
