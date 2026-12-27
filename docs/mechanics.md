@@ -269,6 +269,8 @@ Fewer cells than calculated are taken if the rest cannot be reached from the bor
 
 Every country has an attitude from 0 (hostile) to 100 toward each other, shown as faces, and an *anger* counter. Humans' values are calculated too but only computer players act on them.
 
+The face next to a country shows its attitude to you ● `0x530e35`, pictures 0 to 4 of `icons.bmp` as listed in `general.ini`: 80-100 grinning with sunglasses, 60-79 smiling, 40-59 blue and sad, 20-39 red and angry, 0-19 red with drooping eyes. The program has no names for them.
+
 | Event (✔ except the last) | Change |
 |---|---|
 | Attack order against B | B's anger toward A +2 |

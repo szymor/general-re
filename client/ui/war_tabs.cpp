@@ -83,12 +83,12 @@ public:
     side->Add(army, 0, wxEXPAND | wxBOTTOM, FromDIP(kGap));
     orders_ = new Button(this, tr("borders.order"), Icon::Flag, [this] { if (generals_->selected() >= 0) menu(generals_->selected()); });
     side->Add(orders_, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
-    rest_ = new Button(this, tr("borders.rest.all"), Icon::Rest, [this] {
+    rest_ = new Button(this, tr("borders.rest.all"), Icon::Tent, [this] {
       restAllGenerals(player());
       game_.refresh();
     });
     side->Add(rest_, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
-    auto* graphs = new Button(this, tr("graphs"), Icon::Graph, [this] { game_.frame().showGraphs(); });
+    auto* graphs = new Button(this, tr("graphs"), Icon::Chart, [this] { game_.frame().showGraphs(); });
     // Other countries' figures are secret in a real game.
     graphs->Enable(state().difficulty == Difficulty::Training);
     graphs->SetToolTip(w(tr("borders.graphs.tip")));
@@ -257,7 +257,7 @@ public:
     left->body()->Add(name_, 0, wxEXPAND | wxALL, FromDIP(8));
     price_ = new Label(left, "", 1.5, true, Label::Align::Centre);
     left->body()->Add(price_, 0, wxEXPAND | wxALL, FromDIP(8));
-    hire_ = new Button(left, tr("hire.hire"), Icon::General, [this] { hire(); });
+    hire_ = new Button(left, tr("hire.hire"), Icon::Helmet, [this] { hire(); }, Button::Look::Tall);
     left->body()->Add(hire_, 0, wxALIGN_CENTRE | wxBOTTOM, FromDIP(8));
     count_ = new Label(left, "", 1.0, false, Label::Align::Centre);
     left->body()->Add(count_, 0, wxEXPAND);

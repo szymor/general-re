@@ -30,6 +30,11 @@ set(PICTURES)
 foreach(picture cards.jpg map.jpg title.jpg title_en.png title_ru.png)
   list(APPEND PICTURES ${PROJECT_SOURCE_DIR}/assets/${picture})
 endforeach()
+# The names of enum Icon in ui/theme.h.
+foreach(icon next help computer exit save options back new folder table people globe graph clear refresh warning
+    landscape territory door question flag bin chart tent helmet)
+  list(APPEND PICTURES ${PROJECT_SOURCE_DIR}/assets/icons/icon_${icon}.png)
+endforeach()
 string(REPLACE ";" "," PICTURE_LIST "${PICTURES}")
 set(EMBEDDED_PICTURES ${CMAKE_CURRENT_BINARY_DIR}/embedded_pictures.cpp)
 add_custom_command(OUTPUT ${EMBEDDED_PICTURES}

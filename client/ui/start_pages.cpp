@@ -1,5 +1,4 @@
 #include <wx/image.h>
-#include <wx/mstream.h>
 
 #include <algorithm>
 #include <map>
@@ -10,10 +9,6 @@
 #include "client/core/texts.h"
 #include "client/ui/pages.h"
 #include "engine/game.h"
-
-namespace general {
-std::map<std::string, std::string> embeddedPictures();  // made by CMake from assets/
-}
 
 namespace general::ui {
 namespace {
@@ -45,12 +40,12 @@ StartPage::StartPage(MainFrame& frame) : Page(&frame) {
   };
   entry("start.network", Icon::Globe, [&frame] { frame.showConnect(); });
   if (frame.canContinue()) entry("start.continue", Icon::Next, [&frame] { frame.continueGame(); });
-  entry("start.new", Icon::Flag, [&frame] { frame.showNewGame(); });
+  entry("start.new", Icon::New, [&frame] { frame.showNewGame(); });
   entry("start.load", Icon::Folder, [&frame] { frame.loadGame(); });
   entry("start.hall", Icon::Table, [&frame] { frame.showHall(); });
   entry("start.options", Icon::Options, [&frame] { frame.showOptions(); });
   entry("start.help", Icon::Help, [&frame] { frame.showHelp(); });
-  entry("start.authors", Icon::General, [&frame] { tell(&frame, tr("authors.text")); });
+  entry("start.authors", Icon::People, [&frame] { tell(&frame, tr("authors.text")); });
   entry("start.exit", Icon::Exit, [&frame] { frame.Close(); });
   menu->AddStretchSpacer(1);
   menu->SetMinSize(FromDIP(wxSize(250, -1)));
@@ -61,14 +56,6 @@ StartPage::StartPage(MainFrame& frame) : Page(&frame) {
 }
 
 namespace {
-
-wxImage embeddedPicture(const std::string& name) {
-  static const auto files = embeddedPictures();
-  const auto found = files.find(name);
-  if (found == files.end()) return {};
-  wxMemoryInputStream stream(found->second.data(), found->second.size());
-  return wxImage(stream);
-}
 
 // The game's name in the current language, drawn by tools/titles.sh; larger in a larger window.
 wxBitmap titleLetters(wxWindow* window, double scale) {
@@ -192,8 +179,8 @@ NewGamePage::NewGamePage(MainFrame& frame) : Page(&frame), frame_(frame) {
   map_ = new MapView(this);
   right->Add(map_, 1, wxEXPAND | wxBOTTOM, FromDIP(kGap));
   auto* buttons = new wxBoxSizer(wxHORIZONTAL);
-  buttons->Add(new Button(this, tr("new.generate"), Icon::Map, [this] { generate(); }), 0, wxRIGHT, FromDIP(kGap));
-  auto* go = new Button(this, tr("new.choose"), Icon::Flag, [this] {
+  buttons->Add(new Button(this, tr("new.generate"), Icon::Landscape, [this] { generate(); }, Button::Look::Tall), 0, wxRIGHT, FromDIP(kGap));
+  auto* go = new Button(this, tr("new.choose"), Icon::Territory, [this] {
     if (seed_ == 0) generate();
     auto& s = frame_.settings;
     for (int i = 0; i < 3; ++i)
@@ -202,11 +189,11 @@ NewGamePage::NewGamePage(MainFrame& frame) : Page(&frame), frame_(frame) {
     s.set("countries", countries_->value());
     s.set("humans", humans_->value());
     frame_.showCountryChoice(setup());
-  });
+  }, Button::Look::Tall);
   buttons->Add(go, 0);
   buttons->AddStretchSpacer();
-  buttons->Add(new Button(this, tr("help"), Icon::Help, [this] { frame_.showHelp("start"); }), 0, wxRIGHT, FromDIP(kGap));
-  buttons->Add(new Button(this, tr("back"), Icon::Back, [this] { frame_.showStart(); }), 0);
+  buttons->Add(new Button(this, tr("help"), Icon::Question, [this] { frame_.showHelp("start"); }, Button::Look::Tall), 0, wxRIGHT, FromDIP(kGap));
+  buttons->Add(new Button(this, tr("back"), Icon::Door, [this] { frame_.showStart(); }, Button::Look::Tall), 0);
   right->Add(buttons, 0, wxEXPAND);
 
   row->Add(left, 0, wxEXPAND | wxALL, FromDIP(12));
@@ -278,10 +265,10 @@ CountryPage::CountryPage(MainFrame& frame, const GameSetup& setup) : Page(&frame
   name_->SetMaxLength(40);
   player->body()->Add(name_, 0, wxEXPAND);
   side->Add(player, 0, wxEXPAND | wxBOTTOM, FromDIP(kGap));
-  confirm_ = new Button(this, tr("choose.confirm"), Icon::Next, [this] { confirm(); });
+  confirm_ = new Button(this, tr("choose.confirm"), Icon::Flag, [this] { confirm(); });
   side->Add(confirm_, 0, wxEXPAND);
   side->AddStretchSpacer();
-  side->Add(new Button(this, tr("choose.other.map"), Icon::Back, [this] { frame_.showNewGame(); }), 0, wxEXPAND);
+  side->Add(new Button(this, tr("choose.other.map"), Icon::Bin, [this] { frame_.showNewGame(); }), 0, wxEXPAND);
   side->SetMinSize(FromDIP(wxSize(290, -1)));
   row->Add(side, 0, wxEXPAND | wxTOP | wxRIGHT | wxBOTTOM, FromDIP(12));
   choice_ = row;

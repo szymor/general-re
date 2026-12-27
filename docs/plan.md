@@ -121,7 +121,7 @@ For each item below I bring you candidates to view or listen to, with source and
 | 3 | Picture behind "Please WAIT" and "YOUR TURN" (`start_fon.bmp`) | **Decided:** Abraham Ortelius, map of Europe, 1570 (public domain), only on the "Your turn" page. The original does not show this picture on the New game or country selection pages |
 | 4 | Sky background of New game, country selection and the game (`fon_2.gif`) | **Decided:** keep the gradient drawn by the port (`paintSky` in `client/ui/theme.cpp`); no picture needed |
 | 5 | Picture behind "Get ready to choose your country" (`sel_player.bmp`) | **Decided:** Caravaggio, *The Cardsharps* (public domain). The port shows this screen when several people share a computer |
-| 6 | Relation faces, toolbar icons, large icons (`icons.bmp`) | Chosen as three sets, also needed in larger sizes |
+| 6 | Relation faces, toolbar icons, large icons (`icons.bmp`) | Toolbar icons: **Tango**; large icons: **Game-icons.net** (2026-12-28). Faces: to be decided |
 | 7-13 | Music, `1.mid` to `7.mid` | One decision per track |
 | 14 | Interface texts | |
 | 15 | Battle descriptions | **Decided:** original texts kept unchanged, including the ethnic insults |

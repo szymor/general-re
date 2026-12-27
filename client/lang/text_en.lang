@@ -26,7 +26,7 @@ start.options = Options
 start.help = Help
 start.authors = Authors
 start.exit = Exit
-authors.text = General was created by NewGame Software (2000–2003).\n\nThis is a port of version 4.5h to Windows, Linux and macOS.\n\nPictures: Jan Matejko, “Battle of Grunwald”, 1878, National Museum in Warsaw; Caravaggio, “The Cardsharps”, c. 1595, Kimbell Art Museum.\n\nMap: Abraham Ortelius, “Europae”, 1570. Source: gallica.bnf.fr / Bibliothèque nationale de France.
+authors.text = General was created by NewGame Software (2000–2003).\n\nThis is a port of version 4.5h to Windows, Linux and macOS.\n\nPictures: Jan Matejko, “Battle of Grunwald”, 1878, National Museum in Warsaw; Caravaggio, “The Cardsharps”, c. 1595, Kimbell Art Museum.\n\nMap: Abraham Ortelius, “Europae”, 1570. Source: gallica.bnf.fr / Bibliothèque nationale de France.\n\nIcons: Tango Desktop Project; large icons by Lorc, Delapouite and sbed from game-icons.net, licence CC BY 3.0 (creativecommons.org/licenses/by/3.0), colour changed.
 
 level.training = Training
 level.normal = Normal

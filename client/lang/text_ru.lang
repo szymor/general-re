@@ -26,7 +26,7 @@ start.options = Настройка
 start.help = Помощь
 start.authors = Об авторах
 start.exit = Выход
-authors.text = Игру «Генерал» создала компания NewGame Software (2000–2003).\n\nЭто перенос версии 4.5h на Windows, Linux и macOS.\n\nКартины: Ян Матейко, «Грюнвальдская битва», 1878, Национальный музей в Варшаве; Караваджо, «Шулеры», ок. 1595, Художественный музей Кимбелла.\n\nКарта: Абрахам Ортелий, «Europae», 1570. Источник: gallica.bnf.fr / Bibliothèque nationale de France.
+authors.text = Игру «Генерал» создала компания NewGame Software (2000–2003).\n\nЭто перенос версии 4.5h на Windows, Linux и macOS.\n\nКартины: Ян Матейко, «Грюнвальдская битва», 1878, Национальный музей в Варшаве; Караваджо, «Шулеры», ок. 1595, Художественный музей Кимбелла.\n\nКарта: Абрахам Ортелий, «Europae», 1570. Источник: gallica.bnf.fr / Bibliothèque nationale de France.\n\nЗначки: Tango Desktop Project; большие значки — Lorc, Delapouite и sbed с сайта game-icons.net, лицензия CC BY 3.0 (creativecommons.org/licenses/by/3.0), цвет изменён.
 
 level.training = Тренировка
 level.normal = Обычный

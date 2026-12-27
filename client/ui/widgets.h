@@ -43,7 +43,8 @@ private:
 
 class Button : public Control {
 public:
-  enum class Look { Normal, Menu, Small, Round };
+  enum class Look { Normal, Menu, Small, Round, Tall };  // Tall has the icon above the text
+  int iconSize() const;
   Button(wxWindow* parent, const std::string& label, Icon icon, std::function<void()> action, Look look = Look::Normal);
   void setLabel(const std::string& label);
   void setInk(const wxColour& ink) { ink_ = ink; Refresh(); }

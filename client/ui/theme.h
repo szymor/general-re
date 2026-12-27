@@ -19,8 +19,14 @@ inline const wxColour paper{250, 249, 245}, ink{32, 34, 40}, quiet{120, 122, 128
 wxFont font(const wxWindow* window, double size = 1.0, bool bold = false);
 wxColour countryColour(int country);
 
-enum class Icon { None, Next, Help, Computer, Exit, Save, Options, Map, Back, Flag, Graph, Rest, General, Globe, Folder, Table, Info, Target, Book, Shield };
-void drawIcon(wxGraphicsContext& gc, Icon icon, const wxRect2DDouble& area, const wxColour& ink);
+// A picture from assets/, by its name without the ending.
+wxImage embeddedPicture(const std::string& name);
+
+// Coloured icons, and from Landscape on the shapes for large buttons; see kIcons and client/CMakeLists.txt.
+enum class Icon { None, Next, Help, Computer, Exit, Save, Options, Back, New, Folder, Table, People, Globe, Graph, Clear, Refresh, Warning,
+                  Landscape, Territory, Door, Question, Flag, Bin, Chart, Tent, Helmet };
+constexpr bool isLarge(Icon icon) { return icon >= Icon::Landscape; }
+void drawIcon(wxGraphicsContext& gc, const wxWindow* window, Icon icon, const wxRect2DDouble& area, const wxColour& ink, bool active);
 
 // Splits a text into lines no wider than `width`; \n always starts a new one.
 wxArrayString wrapText(wxDC& dc, const wxString& text, int width);

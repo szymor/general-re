@@ -109,8 +109,8 @@ public:
     all->Add(card, 1, wxEXPAND | wxALL, FromDIP(12));
     auto* row = new wxBoxSizer(wxHORIZONTAL);
     row->Add(join_ = new Button(this, tr("net.join"), Icon::Next, [this] { join(); }), 0, wxRIGHT, FromDIP(kGap));
-    row->Add(new Button(this, tr("net.new"), Icon::Flag, [this] { if (givesUpOldGame()) frame_.showRoomOptions(true); }), 0, wxRIGHT, FromDIP(kGap));
-    row->Add(new Button(this, tr("net.refresh"), Icon::Globe, [this] { frame_.network->listRooms(); }), 0);
+    row->Add(new Button(this, tr("net.new"), Icon::New, [this] { if (givesUpOldGame()) frame_.showRoomOptions(true); }), 0, wxRIGHT, FromDIP(kGap));
+    row->Add(new Button(this, tr("net.refresh"), Icon::Refresh, [this] { frame_.network->listRooms(); }), 0);
     row->AddStretchSpacer();
     row->Add(new Button(this, tr("help"), Icon::Help, [this] { frame_.showHelp("network"); }), 0, wxRIGHT, FromDIP(kGap));
     row->Add(new Button(this, tr("net.disconnect"), Icon::Exit, [this] { frame_.leaveNetwork(); }), 0);
@@ -272,7 +272,7 @@ public:
     columns->Add(right, 1, wxEXPAND);
     all->Add(columns, 1, wxEXPAND | wxALL, FromDIP(12));
     auto* buttons = new wxBoxSizer(wxHORIZONTAL);
-    buttons->Add(new Button(this, tr(newRoom ? "room.create" : "room.apply"), Icon::Flag, [this] { finish(); }), 0);
+    buttons->Add(new Button(this, tr(newRoom ? "room.create" : "room.apply"), Icon::New, [this] { finish(); }), 0);
     buttons->AddStretchSpacer();
     buttons->Add(new Button(this, tr("back"), Icon::Back, [this] { frame_.showNetwork(); }), 0);
     all->Add(buttons, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));

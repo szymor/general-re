@@ -2,14 +2,22 @@
 
 #include <wx/modalhook.h>
 #include <wx/dcbuffer.h>
+#include <wx/image.h>
+#include <wx/mstream.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <iterator>
+#include <map>
 #include <memory>
-#include <numbers>
+#include <tuple>
 
 #include "client/core/texts.h"
+
+namespace general {
+std::map<std::string, std::string> embeddedPictures();  // made by CMake from assets/
+}
 
 namespace general::ui {
 namespace {
@@ -180,66 +188,46 @@ void paintBehind(wxDC& dc, wxWindow* window) {
   dc.Clear();
 }
 
-void drawIcon(wxGraphicsContext& gc, Icon icon, const wxRect2DDouble& a, const wxColour& ink) {
-  const double s = a.m_width / 16;
-  const auto X = [&](double v) { return a.m_x + v * s; };
-  const auto Y = [&](double v) { return a.m_y + v * s; };
-  gc.SetPen(gc.CreatePen(wxGraphicsPenInfo(ink, 1.6 * s).Cap(wxCAP_ROUND).Join(wxJOIN_ROUND)));
-  gc.SetBrush(*wxTRANSPARENT_BRUSH);
-  const auto lines = [&](std::initializer_list<std::array<double, 2>> points, bool close = false, bool fill = false) {
-    auto path = gc.CreatePath();
-    bool first = true;
-    for (const auto& p : points) {
-      if (first) path.MoveToPoint(X(p[0]), Y(p[1]));
-      else path.AddLineToPoint(X(p[0]), Y(p[1]));
-      first = false;
-    }
-    if (close) path.CloseSubpath();
-    if (fill) {
-      gc.SetBrush(ink);
-      gc.FillPath(path);
-      gc.SetBrush(*wxTRANSPARENT_BRUSH);
-    }
-    gc.StrokePath(path);
-  };
-  const auto circle = [&](double x, double y, double r) { gc.DrawEllipse(X(x - r), Y(y - r), 2 * r * s, 2 * r * s); };
-  const auto box = [&](double x, double y, double width, double height) { gc.DrawRectangle(X(x), Y(y), width * s, height * s); };
-  switch (icon) {
-    case Icon::None: break;
-    case Icon::Next: lines({{5, 3}, {12, 8}, {5, 13}}, true, true); break;
-    case Icon::Back: lines({{8, 3}, {3, 8}, {8, 13}}); lines({{3, 8}, {13, 8}}); break;
-    case Icon::Exit: lines({{4, 4}, {12, 12}}); lines({{12, 4}, {4, 12}}); break;
-    case Icon::Help:
-    case Icon::Info: {
-      circle(8, 8, 6.5);
-      const bool help = icon == Icon::Help;
-      if (help) lines({{6, 6.2}, {7, 5}, {9, 5}, {10, 6.2}, {8, 8.2}, {8, 9.3}});
-      else lines({{8, 7.5}, {8, 11.5}});
-      lines({{8, help ? 11.5 : 4.8}, {8, help ? 11.6 : 4.9}});
-      break;
-    }
-    case Icon::Computer: box(2, 3, 12, 8); lines({{5, 14}, {11, 14}}); lines({{8, 11}, {8, 14}}); break;
-    case Icon::Save: box(2.5, 2.5, 11, 11); box(5, 8.5, 6, 5); box(5.5, 2.5, 5, 3); break;
-    case Icon::Options:
-      circle(8, 8, 2.4);
-      for (int i = 0; i < 8; ++i) {
-        const double t = i * std::numbers::pi / 4;
-        lines({{8 + 4.2 * std::cos(t), 8 + 4.2 * std::sin(t)}, {8 + 6.2 * std::cos(t), 8 + 6.2 * std::sin(t)}});
-      }
-      circle(8, 8, 4.4);
-      break;
-    case Icon::Map: lines({{2, 4}, {6, 2.5}, {10, 4}, {14, 2.5}, {14, 12}, {10, 13.5}, {6, 12}, {2, 13.5}}, true); lines({{6, 2.5}, {6, 12}}); lines({{10, 4}, {10, 13.5}}); break;
-    case Icon::Flag: lines({{4, 14}, {4, 2.5}, {12.5, 5.2}, {4, 8.5}}); break;
-    case Icon::Graph: lines({{2.5, 2}, {2.5, 13.5}, {14, 13.5}}); lines({{4.5, 10.5}, {7.5, 6.5}, {10, 8.5}, {13.5, 3.5}}); break;
-    case Icon::Rest: lines({{2, 12}, {2, 5}}); lines({{2, 10.5}, {14, 10.5}, {14, 12}}); lines({{5, 8}, {14, 8}, {14, 10}}); circle(4, 7.6, 0.8); break;
-    case Icon::General: circle(8, 5.4, 2.9); lines({{2.5, 14}, {4, 10.5}, {12, 10.5}, {13.5, 14}}); lines({{4.2, 4}, {11.8, 4}}); break;
-    case Icon::Globe: circle(8, 8, 6.2); gc.DrawEllipse(X(5.2), Y(1.8), 5.6 * s, 12.4 * s); lines({{1.8, 8}, {14.2, 8}}); break;
-    case Icon::Folder: lines({{2, 13}, {2, 3.5}, {6.5, 3.5}, {8, 5.5}, {14, 5.5}, {14, 13}}, true); break;
-    case Icon::Table: box(2, 3, 12, 10.5); lines({{2, 6.5}, {14, 6.5}}); lines({{2, 10}, {14, 10}}); lines({{6.5, 3}, {6.5, 13.5}}); break;
-    case Icon::Target: circle(8, 8, 5); lines({{8, 1.5}, {8, 14.5}}); lines({{1.5, 8}, {14.5, 8}}); break;
-    case Icon::Book: lines({{8, 4}, {3, 2.8}, {3, 12}, {8, 13.4}, {13, 12}, {13, 2.8}}, true); lines({{8, 4}, {8, 13.4}}); break;
-    case Icon::Shield: lines({{8, 2}, {13, 4}, {12.4, 9.5}, {8, 14}, {3.6, 9.5}, {3, 4}}, true); break;
+wxImage embeddedPicture(const std::string& name) {
+  static const auto files = embeddedPictures();
+  const auto found = files.find(name);
+  if (found == files.end()) return {};
+  wxMemoryInputStream stream(found->second.data(), found->second.size());
+  return wxImage(stream);
+}
+
+namespace {
+
+// Same order as enum Icon.
+constexpr const char* kIcons[] = {"", "next", "help", "computer", "exit", "save", "options", "back", "new", "folder", "table", "people", "globe", "graph", "clear", "refresh", "warning",
+                                  "landscape", "territory", "door", "question", "flag", "bin", "chart", "tent", "helmet"};
+static_assert(std::size(kIcons) == static_cast<std::size_t>(Icon::Helmet) + 1);
+
+wxBitmap makeIcon(Icon icon, int pixels, double scale, const wxColour& ink, bool active) {
+  auto image = embeddedPicture(std::string("icon_") + kIcons[static_cast<int>(icon)]);
+  if (!image.IsOk()) return {};
+  image.Rescale(pixels, pixels, wxIMAGE_QUALITY_HIGH);
+  if (isLarge(icon)) {
+    // One-colour shapes, which take the colour of the text.
+    image.SetRGB(wxRect(0, 0, pixels, pixels), ink.Red(), ink.Green(), ink.Blue());
+  } else if (!active) {
+    image = image.ConvertToGreyscale();
+    auto* alpha = image.GetAlpha();
+    for (int i = 0; alpha != nullptr && i < pixels * pixels; ++i) alpha[i] /= 2;
   }
+  return wxBitmap(image, wxBITMAP_SCREEN_DEPTH, scale);
+}
+
+}  // namespace
+
+void drawIcon(wxGraphicsContext& gc, const wxWindow* window, Icon icon, const wxRect2DDouble& area, const wxColour& ink, bool active) {
+  if (icon == Icon::None) return;
+  const double scale = window->GetContentScaleFactor();
+  const int pixels = std::max(1, wxRound(area.m_width * scale));
+  static std::map<std::tuple<Icon, int, unsigned, bool>, wxBitmap> made;
+  auto& bitmap = made[{icon, pixels, ink.GetRGB(), active}];
+  if (!bitmap.IsOk()) bitmap = makeIcon(icon, pixels, scale, ink, active);
+  if (bitmap.IsOk()) gc.DrawBitmap(bitmap, area.m_x, area.m_y, area.m_width, area.m_height);
 }
 
 }  // namespace general::ui

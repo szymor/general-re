@@ -514,7 +514,7 @@ public:
     auto* bottom = new wxBoxSizer(wxHORIZONTAL);
     idle_ = new Label(this, "", 1.2, true);
     bottom->Add(idle_, 1, wxALIGN_CENTRE_VERTICAL);
-    auto* none = new Button(this, tr("science.none"), Icon::Rest, [this] {
+    auto* none = new Button(this, tr("science.none"), Icon::Clear, [this] {
       for (int k = 0; k < kSciences; ++k) player().give({OrderType::SetScientists, {k, 0}});
       game_.refresh();
     });
@@ -600,7 +600,7 @@ public:
       const long n = wxGetNumberFromUser(w(tr("room.set.minutes.text")), "", w(tr("title")), client.room.options.minutes, 0, net::kMostMinutes, this);
       if (n >= 0) client.setTurnLength(static_cast<int>(n));
     });
-    button("room.end", Icon::Flag, [this] {
+    button("room.end", Icon::Warning, [this] {
       if (ask(this, tr("room.end.ask"))) game_.frame().network->endGame();
     });
     all->Add(row, 0);

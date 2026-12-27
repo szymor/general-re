@@ -136,13 +136,16 @@ void Button::setLabel(const std::string& label) {
   Refresh();
 }
 
+int Button::iconSize() const { return FromDIP(isLarge(icon_) ? 32 : look_ == Look::Menu ? 22 : 18); }
+
 wxSize Button::DoGetBestClientSize() const {
   if (look_ == Look::Round) return FromDIP(wxSize(46, 46));
   wxClientDC dc(const_cast<Button*>(this));
   dc.SetFont(GetFont());
   const auto text = dc.GetMultiLineTextExtent(label_);
-  const int icon = icon_ == Icon::None ? 0 : FromDIP(look_ == Look::Menu ? 28 : 24);
-  return {text.x + icon + FromDIP(look_ == Look::Small ? 12 : 20), std::max(text.y + FromDIP(look_ == Look::Small ? 6 : 12), FromDIP(look_ == Look::Small ? 22 : 30))};
+  if (look_ == Look::Tall) return {std::max(text.x, iconSize()) + FromDIP(20), text.y + iconSize() + FromDIP(14)};
+  const int icon = icon_ == Icon::None ? 0 : iconSize() + FromDIP(8);
+  return {text.x + icon + FromDIP(look_ == Look::Small ? 12 : 20), std::max(std::max(text.y, icon == 0 ? 0 : iconSize()) + FromDIP(look_ == Look::Small ? 6 : 12), FromDIP(look_ == Look::Small ? 22 : 30))};
 }
 
 void Button::draw(wxDC& dc, wxGraphicsContext& gc) {
@@ -158,10 +161,18 @@ void Button::draw(wxDC& dc, wxGraphicsContext& gc) {
   else gc.DrawRoundedRectangle(1, 1, size.x - 3, size.y - 3, radius);
 
   const auto text = dc.GetMultiLineTextExtent(label_);
-  const int icon = icon_ == Icon::None ? 0 : FromDIP(look_ == Look::Menu ? 20 : 16);
+  if (look_ == Look::Tall) {
+    const int side = iconSize(), top = (size.y - side - text.y - FromDIP(2)) / 2;
+    drawIcon(gc, this, icon_, {(size.x - side) / 2.0, static_cast<double>(top), static_cast<double>(side), static_cast<double>(side)}, ink, active);
+    gc.Flush();
+    dc.SetTextForeground(ink);
+    dc.DrawLabel(label_, wxRect(0, top + side + FromDIP(2), size.x, text.y), wxALIGN_CENTRE);
+    return;
+  }
+  const int icon = icon_ == Icon::None ? 0 : iconSize();
   const int gap = icon != 0 && !label_.empty() ? FromDIP(7) : 0;
   int x = look_ == Look::Menu ? FromDIP(10) : (size.x - text.x - icon - gap) / 2;
-  if (icon != 0) drawIcon(gc, icon_, {static_cast<double>(x), (size.y - icon) / 2.0, static_cast<double>(icon), static_cast<double>(icon)}, ink);
+  if (icon != 0) drawIcon(gc, this, icon_, {static_cast<double>(x), (size.y - icon) / 2.0, static_cast<double>(icon), static_cast<double>(icon)}, ink, active);
   gc.Flush();
   dc.SetTextForeground(ink);
   dc.DrawLabel(label_, wxRect(x + icon + gap, (size.y - text.y) / 2, text.x + 1, text.y), wxALIGN_CENTRE_VERTICAL);
