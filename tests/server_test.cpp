@@ -599,7 +599,7 @@ TEST(Network, ContinuesAfterARestart) {
   std::filesystem::remove_all(config.dataFolder);
 }
 
-// "classic" only holds what the original players share: countries using it would stand idle.
+// "shared/classic" only holds what the original players share: countries using it would stand idle.
 TEST(Network, OnlyRealComputerPlayers) {
   TestServer server;
   Clients clients;
@@ -608,7 +608,7 @@ TEST(Network, OnlyRealComputerPlayers) {
   Reason refused{};
   host.onChange = [&](Change c) { if (c == Change::Refused) refused = host.refusal.reason; };
   auto options = roomOptions();
-  options.script = "classic";
+  options.script = "shared/classic";
   host.createRoom("Host", options, "");
   ASSERT_TRUE(clients.until([&] { return refused == Reason::BadOptions; }));
   host.createRoom("Host", roomOptions(), "");

@@ -507,7 +507,7 @@ std::vector<std::string> ScriptLibrary::players() const {
   return result;
 }
 
-bool ScriptLibrary::offers(const std::string& name) const { return name != "classic" && name != "example" && find(name) != nullptr; }
+bool ScriptLibrary::offers(const std::string& name) const { return name.find('/') == std::string::npos && find(name) != nullptr; }
 
 const std::string* ScriptLibrary::find(const std::string& name) const {
   const auto found = sources_.find(name);
@@ -515,10 +515,11 @@ const std::string* ScriptLibrary::find(const std::string& name) const {
 }
 
 void ScriptLibrary::addFolder(const std::string& path) {
-  for (const auto& entry : std::filesystem::directory_iterator(path)) {
+  const auto options = std::filesystem::directory_options::skip_permission_denied;
+  for (const auto& entry : std::filesystem::recursive_directory_iterator(path, options)) {
     if (!entry.is_regular_file() || entry.path().extension() != ".lua") continue;
     std::ifstream in(entry.path(), std::ios::binary);
-    add(entry.path().stem().string(), std::string(std::istreambuf_iterator<char>(in), {}));
+    add(entry.path().lexically_relative(path).replace_extension().generic_string(), std::string(std::istreambuf_iterator<char>(in), {}));
   }
 }
 

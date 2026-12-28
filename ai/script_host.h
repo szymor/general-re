@@ -21,17 +21,18 @@ struct ScriptResult {
   bool ok() const { return error.empty(); }
 };
 
-// The scripts of computer players, by name. Starts with the supplied ones.
+// The scripts of computer players, by name. Starts with the supplied ones. A script in a
+// subfolder has the folder in its name, as in "shared/classic".
 class ScriptLibrary {
 public:
   ScriptLibrary();
   void add(const std::string& name, const std::string& source) { sources_[name] = source; }
-  // Adds every *.lua file of a folder. Meant for the operator of a server or a local
+  // Adds every *.lua file of a folder and its subfolders. Meant for the operator of a server or a local
   // player, never for scripts sent by other players.
   void addFolder(const std::string& path);
   const std::string* find(const std::string& name) const;
-  // The computer players people can choose. Leaves out "classic", which only holds what the
-  // two original players share, and "example", which shows how to write one.
+  // The computer players people can choose: the scripts that are not in a subfolder.
+  // Subfolders are for what several players share, and for examples.
   std::vector<std::string> players() const;
   bool offers(const std::string& name) const;
 

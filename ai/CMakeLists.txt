@@ -21,8 +21,9 @@ else()
   target_include_directories(general_lua SYSTEM PUBLIC ${lua_source_SOURCE_DIR}/src)
 endif()
 
-# The supplied scripts are compiled in, so that they are always found.
-set(SCRIPTS classic standard advanced example)
+# The supplied scripts are compiled in, so that they are always found. Those in subfolders
+# are not offered as computer players.
+set(SCRIPTS advanced standard shared/classic examples/example)
 set(EMBEDDED ${CMAKE_CURRENT_BINARY_DIR}/embedded_scripts.cpp)
 set(SCRIPT_FILES)
 foreach(name ${SCRIPTS})
@@ -31,6 +32,7 @@ endforeach()
 string(REPLACE ";" "," SCRIPT_LIST "${SCRIPT_FILES}")
 add_custom_command(OUTPUT ${EMBEDDED}
   COMMAND ${CMAKE_COMMAND} -DOUTPUT=${EMBEDDED} "-DSCRIPTS=${SCRIPT_LIST}" -DFUNCTION=embeddedScripts
+    -DBASE=${CMAKE_CURRENT_SOURCE_DIR}/scripts
     -P ${PROJECT_SOURCE_DIR}/cmake/embed.cmake
   DEPENDS ${SCRIPT_FILES} ${PROJECT_SOURCE_DIR}/cmake/embed.cmake VERBATIM)
 

@@ -292,7 +292,7 @@ It uses area, population, attitudes, number of countries destroyed and number of
 
 ### Yearly decisions of a computer country ✔ `0x507f38`
 
-The exact rules, in the original's order, are in [classic.lua](../ai/scripts/classic.lua).
+The exact rules, in the original's order, are in [classic.lua](../ai/scripts/shared/classic.lua).
 
 **1. Assess the situation**
 

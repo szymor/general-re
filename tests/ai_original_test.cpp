@@ -16,7 +16,7 @@ using namespace general::testing;
 
 namespace {
 
-// The three values by which generals are chosen; see ai/scripts/classic.lua, section 9.
+// The three values by which generals are chosen; see ai/scripts/shared/classic.lua, section 9.
 std::array<double, 3> values(const General& g) {
   double usable = 0;
   for (int i = 1; i <= kBattleOrders; ++i) {

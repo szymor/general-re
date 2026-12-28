@@ -2,6 +2,8 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <filesystem>
+#include <fstream>
 
 #include "ai/script_host.h"
 #include "engine/game.h"
@@ -136,11 +138,12 @@ TEST(Api, ScriptsDoNotShareAnything) {
 }
 
 // Complete games with the corrected rules: no script fails, and everything stays consistent.
-// Choosing a script without play(), such as the shared "classic", would leave countries idle.
+// Choosing a script without play(), such as "shared/classic", would leave countries idle.
 TEST(Games, EveryPlayerOnOfferPlays) {
   const ScriptLibrary library;
   EXPECT_EQ(library.players(), (std::vector<std::string>{"advanced", "standard"}));
-  EXPECT_FALSE(library.offers("classic"));
+  EXPECT_NE(library.find("shared/classic"), nullptr);
+  EXPECT_FALSE(library.offers("shared/classic"));
   for (const auto& name : library.players()) {
     auto s = computerGame(name);
     const auto result = playTurn(s, 1, library);
@@ -149,9 +152,28 @@ TEST(Games, EveryPlayerOnOfferPlays) {
   }
 }
 
+// Only the scripts directly in the folder are offered; they can use those in its subfolders.
+TEST(Games, SubfoldersHoldWhatPlayersShare) {
+  const auto folder = std::filesystem::temp_directory_path() / "general-test-scripts";
+  std::filesystem::remove_all(folder);
+  std::filesystem::create_directories(folder / "parts" / "deep");
+  std::ofstream(folder / "mine.lua") << "local farm = require('parts/deep/farm') function play() farm() end";
+  std::ofstream(folder / "parts" / "deep" / "farm.lua") << "return function() game.sow(5) end";
+  std::ofstream(folder / "parts" / "notes.txt") << "not a script";
+  ScriptLibrary library;
+  library.addFolder(folder.string());
+  std::filesystem::remove_all(folder);
+  EXPECT_EQ(library.players(), (std::vector<std::string>{"advanced", "mine", "standard"}));
+  EXPECT_FALSE(library.offers("parts/deep/farm"));
+  auto s = computerGame("mine");
+  const auto result = playTurn(s, 1, library);
+  EXPECT_TRUE(result.ok()) << result.error;
+  EXPECT_EQ(s.country(1).sown, 5);
+}
+
 TEST(Games, SuppliedScriptsPlayToTheEnd) {
   const ScriptLibrary library;
-  for (const char* script : {"standard", "advanced", "example"})
+  for (const char* script : {"standard", "advanced", "examples/example"})
     for (std::uint32_t seed = 1; seed <= 3; ++seed) {
       auto s = computerGame(script, 2 + 4 * static_cast<int>(seed), seed);
       while (s.outcome == Outcome::Running) {

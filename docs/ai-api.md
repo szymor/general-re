@@ -1,6 +1,6 @@
 # Writing a computer player
 
-A computer player is a Lua 5.4 script with a function `play()`. The game calls it once a year for each country that uses the script. [example.lua](../ai/scripts/example.lua) is a complete small player; [classic.lua](../ai/scripts/classic.lua) contains the two original ones.
+A computer player is a Lua 5.4 script with a function `play()`. The game calls it once a year for each country that uses the script. [example.lua](../ai/scripts/examples/example.lua) is a complete small player; [classic.lua](../ai/scripts/shared/classic.lua) contains what the two original ones share.
 
 ```lua
 function play()
@@ -11,6 +11,8 @@ end
 
 Try it with `general-cli --scripts my_folder --ai my_player,advanced --verbose`, where `my_folder` holds `my_player.lua`.
 
+**Folders.** Every script directly in the folder is offered as a computer player. Scripts in subfolders are not: put there what several players share. A script with the name of a supplied one (`advanced`, `standard`, `shared/classic`) replaces it.
+
 ## Rules for scripts
 
 - A script sees what a human in its place would see, and has the same limits.
@@ -19,7 +21,7 @@ Try it with `general-cli --scripts my_folder --ai my_player,advanced --verbose`,
 - There is no access to files, the network, the system or other scripts' data. In network games only the server's operator can install scripts.
 - Available from Lua: the basic functions except those that load code or change tables' behaviour, `math`, `table` without `move`, and `string` without pattern matching. `pcall` is missing too.
 - `math.random` uses the game's own random numbers, so a game can be repeated exactly.
-- `require("name")` loads another installed script. `print` writes to the log, up to 200 lines a year.
+- `require("name")` loads another installed script, `require("folder/name")` one in a subfolder. `print` writes to the log, up to 200 lines a year.
 
 ## Looking
 

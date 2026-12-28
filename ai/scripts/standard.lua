@@ -1,5 +1,5 @@
 -- Computer player "standard" of The General 4.5h.
-local classic = require("classic")
+local classic = require("shared/classic")
 
 -- Generals it looks for, in this order. r is a random number from 0 to 9.
 local wanted = {

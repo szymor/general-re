@@ -1,6 +1,6 @@
 -- Computer player "advanced" of The General 4.5h. It differs from "standard" only in the
 -- generals it hires: it prefers older ones who learn slowly but are very fast.
-local classic = require("classic")
+local classic = require("shared/classic")
 
 local wanted = {
   { age = 30, skill = 30, grade = 3, speed = 80, spread = true, chance = 0.9 },
