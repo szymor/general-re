@@ -93,7 +93,8 @@ Each stage ends with something you can check. **Gate** means I stop for your app
 ### Stage 7: CI and release
 - Build and test on all three systems, then package the client for each and the server for Linux.
 - CI must pass a check that every file in `assets/` is listed in `ASSETS.md`.
-- **Started** on 2026-12-28: `.github/workflows/build.yml` and `packaging/` are written. The Linux packages were built, tested and started in Debian 12. The workflow has not run on GitHub yet, and nothing has been built on Windows or macOS.
+- **Done** on 2026-12-28: `.github/workflows/build.yml` builds, tests, packages and starts the game on Linux (Debian 12), Windows Server 2025 and macOS 15, for Apple and Intel processors. `packaging/` holds what the packages need. See [packages](packages.md).
+- Open: signing certificates, an icon for the program, a licence for our own code.
 - Signing for Windows and macOS needs paid certificates; without them users see security warnings. Your decision then.
 
 ## 5. Network changes
@@ -140,7 +141,7 @@ For each item below I bring you candidates to view or listen to, with source and
 | Misread floating-point or AI code | Check against disassembly; compare with the running original |
 | Original hard to automate under Wine | Run individual original functions in an emulator, or compare results over many games |
 | Native controls differ between systems | Custom drawing for game-specific parts; check every screen on all three systems |
-| No Mac or Windows machine for testing here | CI builds catch build errors; you or testers must try the interface by hand |
+| No Mac or Windows machine for testing here | CI runs the tests there and photographs the start page; you or testers must try the interface by hand |
 
 ## 8. Open, not blocking
 
