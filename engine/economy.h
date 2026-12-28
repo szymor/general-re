@@ -18,7 +18,7 @@ Real populationLimit(const Country& c);
 
 void harvest(Country& c);
 void growPopulation(Country& c);
-void advanceSciences(GameState& state, int country, Events& events);
+void advanceSciences(Country& c, Real unit, int country, Events& events);  // unit: scienceUnit of the game
 void payWages(Country& c, int country, Events& events);
 
 // All four steps, for every living country.

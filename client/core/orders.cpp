@@ -60,7 +60,21 @@ int payableRecruits(const GameState& state, int country, bool soldiers) {
     if (due > c.money - static_cast<double>(n) * kRecruitCost + harvest) break;
     best = n;
   }
-  return best;
+  // That rule does not know about new levels of science and the seed for the next year.
+  const auto paid = [&](int n) {
+    Country k = c;
+    k.money -= n * kRecruitCost;
+    k.peasants -= n;
+    (soldiers ? k.soldiers : k.scientists) += n;
+    return quietYear(state, country, std::move(k)).missing == 0;
+  };
+  if (best == 0 || paid(best)) return best;
+  int low = 0;
+  while (best - low > 1) {
+    const int middle = low + (best - low) / 2;
+    (paid(middle) ? low : best) = middle;
+  }
+  return low;
 }
 
 int workAfterThisYear(const Country& c, int science) {
@@ -85,6 +99,22 @@ int yearsToDiscovery(const Country& c, int science) {
   return 99;
 }
 
+QuietYear quietYear(const GameState& state, int country, Country c) {
+  QuietYear y;
+  Events events;
+  harvest(c);
+  growPopulation(c);
+  // Before the wages: a new agrarian level needs more seed, so less grain can be sold for them.
+  advanceSciences(c, state.scienceUnit, country, events);
+  const int grain = c.grain;
+  payWages(c, country, events);
+  for (const auto& e : events)
+    if (e.type == EventType::WagesShort) y.missing += e.values[1] - e.values[2];
+  y.grainSold = grain - c.grain;
+  y.after = std::move(c);
+  return y;
+}
+
 Forecast forecast(const GameState& state, int country) {
   Country c = state.country(country);
   Forecast f;
@@ -97,6 +127,7 @@ Forecast forecast(const GameState& state, int country) {
   f.people = c.population() - people;
   f.balance = roundEven(static_cast<Real>(f.grain / 2) * c.sciences[Financial].value) - f.scientistWages - f.soldierWages;
   Events events;
+  advanceSciences(c, state.scienceUnit, country, events);
   payWages(c, country, events);
   for (const auto& e : events)
     if (e.type == EventType::WagesShort) (e.values[0] == 0 ? f.unpaidScientists : f.unpaidSoldiers) = true;
@@ -105,6 +136,12 @@ Forecast forecast(const GameState& state, int country) {
 
 int difficultyPercent(int width, int countries) {
   return static_cast<int>(std::lround(100.0 * width * countries / (kMaxCountries * 100.0)));
+}
+
+std::string money(int amount) {
+  auto digits = std::to_string(amount < 0 ? -static_cast<long long>(amount) : amount);
+  for (int i = static_cast<int>(digits.size()) - 3; i > 0; i -= 3) digits.insert(static_cast<std::size_t>(i), "\u00a0");
+  return (amount < 0 ? "–$" : "$") + digits;
 }
 
 std::string countryName(const GameState& state, int country) {

@@ -14,7 +14,7 @@ add_custom_command(OUTPUT ${EMBEDDED}
 
 # Everything that can be tested without a window.
 add_library(general_client_core STATIC
-  core/files.cpp core/network.cpp core/orders.cpp core/records.cpp core/report.cpp core/session.cpp core/texts.cpp ${EMBEDDED})
+  core/files.cpp core/network.cpp core/orders.cpp core/outlook.cpp core/records.cpp core/report.cpp core/session.cpp core/texts.cpp ${EMBEDDED})
 target_link_libraries(general_client_core PUBLIC general_ai general_engine general_net PRIVATE general_warnings)
 
 if(NOT GENERAL_BUILD_CLIENT)

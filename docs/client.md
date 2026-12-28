@@ -39,7 +39,7 @@ Settings (with the keys of known servers and the place in a running network game
 | Original | Port |
 |---|---|
 | *Next* works only after sowing | Always works, but asks if nothing is sown |
-| No warning about unpaid wages | Red notice on the Economy page and a question before the turn ends |
+| No warning about unpaid wages | The outlook on the Economy page tells whether the wages are safe, depend on selling grain or fall short, and what helps; then up to three hints, for example about next year. A question before the turn ends if they fall short |
 | *Die after move* unexplained | Explained in the options: an old general skips his last order |
 | Saving to fixed places | Any file; an automatic save every year except in Expert games, continued from the start page |
 | Export as XML | Table as CSV, graph as PNG |

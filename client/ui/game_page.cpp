@@ -6,6 +6,7 @@
 #include <algorithm>
 
 #include "client/core/orders.h"
+#include "client/core/outlook.h"
 #include "client/core/texts.h"
 #include "engine/economy.h"
 #include "engine/orders.h"
@@ -22,12 +23,6 @@ bool TabPage::give(const Order& order) {
   if (result != OrderResult::Ok) tell(this, tr("refused." + std::to_string(static_cast<int>(result))));
   game_.refresh();
   return result == OrderResult::Ok;
-}
-
-std::string money(int amount) {
-  auto digits = std::to_string(amount < 0 ? -static_cast<long long>(amount) : amount);
-  for (int i = static_cast<int>(digits.size()) - 3; i > 0; i -= 3) digits.insert(static_cast<std::size_t>(i), "\u00a0");
-  return (amount < 0 ? "–$" : "$") + digits;
 }
 
 std::string wageWarning(const GameState& state, int country) {
@@ -467,10 +462,8 @@ public:
     scientists_->preset(tr("economy.payable"), tr("economy.payable.tip"), [this] { return payableRecruits(state(), me(), false); });
     soldiers_->preset(tr("economy.payable"), tr("economy.payable.tip"), [this] { return payableRecruits(state(), me(), true); });
     warning_ = new Card(this, tr("economy.warning"));
-    warningText_ = new Label(warning_, "", 1.05, true);
-    warningText_->wrap();
+    warningText_ = new TextView(warning_);
     warning_->body()->Add(warningText_, 1, wxEXPAND);
-    left->Add(warning_, 1, wxEXPAND);
     all->Add(left, 1, wxEXPAND | wxRIGHT, FromDIP(kGap));
 
     auto* right = new wxBoxSizer(wxVERTICAL);
@@ -495,7 +488,10 @@ public:
     panel("economy.balance", {{"economy.balance.text", &balance_}});
     right->SetMinSize(FromDIP(wxSize(300, -1)));
     all->Add(right, 0, wxEXPAND);
-    SetSizer(all);
+    auto* page = new wxBoxSizer(wxVERTICAL);
+    page->Add(all, 0, wxEXPAND);
+    page->Add(warning_, 1, wxEXPAND);
+    SetSizer(page);
   }
 
   void refresh() override {
@@ -530,7 +526,9 @@ public:
     balance_->set(money(f.balance), f.balance < 0 ? colour::bad : colour::good);
     const auto warning = wageWarning(state(), me());
     warning_->setTitle(tr(warning.empty() ? "economy.outlook" : "economy.warning"), warning.empty() ? colour::ink : colour::bad);
-    warningText_->set(warning.empty() ? tr(c.sown == 0 ? "economy.outlook.unsown" : "economy.outlook.good") : warning, !warning.empty() ? colour::bad : c.sown == 0 ? colour::money : colour::good);
+    auto lines = outlookLines(state(), me());
+    if (!warning.empty()) lines.push_back({warning});
+    warningText_->setLines(lines);
   }
 
 private:
@@ -543,7 +541,8 @@ private:
   AmountCard *sow_, *trade_, *scientists_, *soldiers_;
   Button* sowButton_;
   Card* warning_;
-  Label *warningText_, *population_, *peasants_, *scientistCount_, *soldierCount_, *area_, *limit_, *money_, *grain_, *moreGrain_, *morePeople_,
+  TextView* warningText_;
+  Label *population_, *peasants_, *scientistCount_, *soldierCount_, *area_, *limit_, *money_, *grain_, *moreGrain_, *morePeople_,
       *scienceCost_, *armyCost_, *balance_;
 };
 

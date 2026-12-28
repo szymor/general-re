@@ -1,4 +1,5 @@
 #pragma once
+#include "client/core/orders.h"
 #include "client/ui/network_pages.h"
 #include "engine/orders.h"
 
@@ -74,6 +75,5 @@ private:
 
 // "Will be unpaid" in words, empty if all is well.
 std::string wageWarning(const GameState& state, int country);
-std::string money(int amount);  // $1 234
 
 }  // namespace general::ui

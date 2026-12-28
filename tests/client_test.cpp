@@ -3,12 +3,14 @@
 
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <random>
 #include <regex>
 #include <set>
 
 #include "client/core/files.h"
 #include "client/core/orders.h"
+#include "client/core/outlook.h"
 #include "client/core/records.h"
 #include "client/core/report.h"
 #include "client/core/session.h"
@@ -152,6 +154,72 @@ TEST(ClientOrders, ForecastMatchesAQuietYear) {
   EXPECT_LT(unpaid, 40);
 }
 
+// Real years of games between computer players, with some armies as large as their pay allows.
+TEST(Outlook, KeepsItsPromises) {
+  ScriptLibrary scripts;
+  int safe = 0, grain = 0, shortage = 0, helped = 0, later = 0;
+  for (std::uint32_t seed = 1; seed <= 6; ++seed) {
+    auto s = makeGame(5, 0, seed);
+    while (s.outcome == Outcome::Running) {
+      beginComputerTurns(s);
+      playComputerTurns(s, scripts);
+      std::map<int, Outlook> before;
+      std::map<int, int> area, soldiers;
+      for (int i = 1; i <= s.countryCount; ++i) {
+        const auto& c = s.country(i);
+        if (!c.alive) continue;
+        if ((s.year + i) % 4 == 0) {
+          apply(s, i, {OrderType::RecruitSoldiers, {payableRecruits(s, i, true) * ((s.year + i) % 8 == 0 ? 1 : 2)}});
+          finishTurn(s, i);
+        }
+        const auto o = before[i] = outlook(s, i);
+        area[i] = c.area;
+        soldiers[i] = c.soldiers;
+        if (o.wages == Outlook::Wages::FromGrain && o.sellForSafety > 0) {
+          auto t = s;
+          ASSERT_EQ(apply(t, i, {OrderType::SellGrain, {o.sellForSafety}}), OrderResult::Ok);
+          EXPECT_EQ(outlook(t, i).wages, Outlook::Wages::Safe);
+        }
+        if (o.missing > 0) {
+          auto richer = s;
+          richer.country(i).money += o.missing;
+          EXPECT_NE(outlook(richer, i).wages, Outlook::Wages::Short);
+          --richer.country(i).money;
+          EXPECT_EQ(outlook(richer, i).wages, Outlook::Wages::Short);
+        }
+        for (const auto& [n, order] : {std::pair{o.sellingHelps, OrderType::SellGrain}, {o.soldiersLessHelps, OrderType::DismissSoldiers}, {o.scientistsLessHelps, OrderType::DismissScientists}}) {
+          if (n == 0) continue;
+          auto t = s;
+          gatherSoldiers({t, i});
+          ASSERT_EQ(apply(t, i, {order, {n}}), OrderResult::Ok);
+          EXPECT_NE(outlook(t, i).wages, Outlook::Wages::Short);
+          ++helped;
+        }
+      }
+      std::map<int, bool> unpaid;
+      for (const auto& e : processYear(s))
+        if (e.type == EventType::WagesShort) unpaid[e.country] = true;
+      for (const auto& [i, o] : before) {
+        if (!s.country(i).alive) continue;
+        later += o.shortNextYear;
+        if (o.wages == Outlook::Wages::Safe) {
+          EXPECT_FALSE(unpaid[i]);
+          ++safe;
+        } else if (s.country(i).area == area[i]) {
+          if (o.wages == Outlook::Wages::FromGrain) {
+            EXPECT_FALSE(unpaid[i]);
+            ++grain;
+          } else if (s.country(i).soldiers == soldiers[i]) {
+            EXPECT_TRUE(unpaid[i]);
+          }
+        }
+        shortage += o.wages == Outlook::Wages::Short;
+      }
+    }
+  }
+  for (int n : {safe, grain, shortage, helped, later}) EXPECT_GT(n, 0);
+}
+
 TEST(ClientOrders, ScientistsForOneYearAreJustEnough) {
   auto s = makeGame(6, 1);
   auto& c = s.country(1);
@@ -171,7 +239,7 @@ TEST(ClientOrders, ScientistsForOneYearAreJustEnough) {
       auto next = s;
       const int promised = workAfterThisYear(c, Urban);
       Events events;
-      advanceSciences(next, 1, events);
+      advanceSciences(next.country(1), next.scienceUnit, 1, events);
       EXPECT_EQ(next.country(1).sciences[Urban].progress, promised);
       urban.scientists = 0;
       EXPECT_EQ(yearsToDiscovery(c, Urban), 99);

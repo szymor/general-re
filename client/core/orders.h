@@ -31,12 +31,20 @@ void restAllGenerals(const Player& player);
 bool setArmy(const Player& player, int target, int soldiers);
 
 // Most people who can be recruited so that their wages can be paid from the money left and
-// half of the coming harvest (the > button).
+// half of the coming harvest (the > button). Fewer if the wages could still not be paid.
 int payableRecruits(const GameState& state, int country, bool soldiers);
 
 int workAfterThisYear(const Country& c, int science);      // saved work and what the scientists assigned now will add
 int scientistsForDiscovery(const Country& c, int science);  // to make it this year
 int yearsToDiscovery(const Country& c, int science);        // 99 if longer or never
+
+// The end of the year for a country as it stands, if no land is lost or won.
+struct QuietYear {
+  Country after;
+  int missing = 0;    // money for wages
+  int grainSold = 0;  // to pay them
+};
+QuietYear quietYear(const GameState& state, int country, Country c);
 
 struct Forecast {
   int grain = 0;      // to be harvested
@@ -51,6 +59,7 @@ Forecast forecast(const GameState& state, int country);
 // Rough difficulty in percent; the largest map with 20 countries is 100.
 int difficultyPercent(int width, int countries);
 
+std::string money(int amount);  // $1 234
 std::string countryName(const GameState& state, int country);
 std::string generalName(const GameState& state, int slot);
 

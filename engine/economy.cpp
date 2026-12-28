@@ -31,9 +31,7 @@ void growPopulation(Country& c) {
     c.peasants = roundEven(limit) - c.scientists - c.soldiers;
 }
 
-void advanceSciences(GameState& state, int country, Events& events) {
-  auto& c = state.country(country);
-  const Real unit = state.scienceUnit;
+void advanceSciences(Country& c, Real unit, int country, Events& events) {
   for (int k = 0; k < kSciences; ++k) {
     auto& s = c.sciences[static_cast<std::size_t>(k)];
     s.progress = trunc(static_cast<Real>(s.progress) + static_cast<Real>(s.scientists) * c.sciences[Scientific].value);
@@ -95,7 +93,7 @@ void runEconomy(GameState& state, Events& events) {
     growPopulation(c);
     const bool full = c.population() + 1 > populationLimit(c);
     events.push_back({EventType::PopulationGrew, i, 0, 0, 0, {c.population() - people, full}});
-    advanceSciences(state, i, events);
+    advanceSciences(c, state.scienceUnit, i, events);
     payWages(c, i, events);
   }
 }
