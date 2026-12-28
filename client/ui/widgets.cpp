@@ -214,9 +214,23 @@ Toggle::Toggle(wxWindow* parent, const std::string& label, bool on, bool radio, 
   SetLabel(label_);
   Bind(wxEVT_LEFT_DOWN, [this](wxMouseEvent&) { SetFocus(); flip(); });
   Bind(wxEVT_KEY_DOWN, [this](wxKeyEvent& e) {
-    if (e.GetKeyCode() == WXK_SPACE || e.GetKeyCode() == WXK_RETURN) flip();
+    const int key = e.GetKeyCode();
+    if (key == WXK_SPACE || key == WXK_RETURN) flip();
+    else if (radio_ && (key == WXK_UP || key == WXK_LEFT)) step(-1);
+    else if (radio_ && (key == WXK_DOWN || key == WXK_RIGHT)) step(1);
     else e.Skip();
   });
+}
+
+void Toggle::step(int by) {
+  std::vector<Toggle*> group;
+  for (auto* window : GetParent()->GetChildren())
+    if (auto* toggle = dynamic_cast<Toggle*>(window); toggle != nullptr && toggle->radio_) group.push_back(toggle);
+  const auto at = std::find(group.begin(), group.end(), this) - group.begin() + by;
+  if (at < 0 || at >= static_cast<std::ptrdiff_t>(group.size())) return;
+  auto* next = group[static_cast<std::size_t>(at)];
+  next->flip();
+  next->SetFocus();
 }
 
 void Toggle::flip() {

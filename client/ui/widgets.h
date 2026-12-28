@@ -86,11 +86,14 @@ public:
   bool on() const { return on_; }
   void set(bool on) { on_ = on; Refresh(); }
   void onChange(std::function<void()> changed) { changed_ = std::move(changed); }
+  // Of several choices only the chosen one gets the focus, or its frame would look like the choice.
+  bool AcceptsFocusFromKeyboard() const override { return (!radio_ || on_) && Control::AcceptsFocusFromKeyboard(); }
 
 private:
   void draw(wxDC& dc, wxGraphicsContext& gc) override;
   wxSize DoGetBestClientSize() const override;
   void flip();
+  void step(int by);  // to another choice of the group
   wxString label_;
   bool on_, radio_;
   std::function<void()> changed_;
