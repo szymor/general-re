@@ -123,7 +123,7 @@ For each item below I bring you candidates to view or listen to, with source and
 | 5 | Picture behind "Get ready to choose your country" (`sel_player.bmp`) | **Decided:** Caravaggio, *The Cardsharps* (public domain). The port shows this screen when several people share a computer |
 | 6 | Relation faces, toolbar icons, large icons (`icons.bmp`) | Toolbar icons: **Tango**; large icons: **Game-icons.net** (2026-12-28). Faces: **Noto Emoji**, ending with a crushed face, not a furious one |
 | 7-13 | Music, `1.mid` to `7.mid` | **Decided:** all seven originals, recorded as OGG Vorbis (12.8 MB) and played with SDL3_mixer. `5.mid` is kept in spite of its copyright notice (2026-12-28) |
-| 14 | Interface texts | |
+| 14 | Interface texts | **Decided:** keep all as they are (2026-12-28). Of 475 texts about half are the port's own; about 160 short labels, 42 names and 40 sentences equal or closely follow the original |
 | 15 | Battle descriptions | **Decided:** original texts kept unchanged, including the ethnic insults |
 | 16 | Help | Must be rewritten anyway to match the port |
 
