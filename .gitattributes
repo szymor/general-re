@@ -1,0 +1,2 @@
+# The same line ends on every system: tests compare files, and CI recognises unchanged ones.
+* text=auto eol=lf

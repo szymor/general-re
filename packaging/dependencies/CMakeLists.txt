@@ -54,9 +54,13 @@ if(DEPENDENCIES_OPENSSL)
       BUILD_COMMAND nmake /S build_libs
       INSTALL_COMMAND nmake /S install_dev)
   elseif(APPLE)
-    library(OpenSSL ${url} ${hash} LICENSE.txt BUILD_IN_SOURCE ON CONFIGURE_COMMAND ""
-      BUILD_COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/openssl-macos.sh ${CMAKE_OSX_DEPLOYMENT_TARGET} ${architectures} ${options}
-      INSTALL_COMMAND "")
+    string(REPLACE ";" "," processors "${CMAKE_OSX_ARCHITECTURES}")
+    if(NOT processors)
+      set(processors ${CMAKE_HOST_SYSTEM_PROCESSOR})
+    endif()
+    library(OpenSSL ${url} ${hash} LICENSE.txt BUILD_IN_SOURCE ON CONFIGURE_COMMAND ${CMAKE_COMMAND} -E true
+      BUILD_COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/openssl-macos.sh ${CMAKE_OSX_DEPLOYMENT_TARGET} ${processors} ${options}
+      INSTALL_COMMAND ${CMAKE_COMMAND} -E true)
   else()
     include(ProcessorCount)
     ProcessorCount(cores)
