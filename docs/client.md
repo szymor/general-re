@@ -28,7 +28,7 @@ Settings (with the keys of known servers and the place in a running network game
 | `client/ui` | wxWidgets. Buttons, sliders, tables, map and graphs are drawn by the program and look the same everywhere. Text fields, lists of choices, menus, message boxes and file dialogs are the system's own |
 | `client/lang` | Texts, compiled into the program |
 
-**New language:** copy the three `*_en.lang` files, translate the right-hand sides, and add the code to `Texts::languages()` and `client/CMakeLists.txt`. A test reports missing texts and placeholders.
+**New language:** copy the three `*_en.lang` files, translate the right-hand sides, and add the code to `Texts::languages()` and `client/CMakeLists.txt`, and draw the title with `tools/titles.sh`. A test reports missing texts and placeholders.
 
 **Saves** (`.general`) hold the engine's save (version 2) and what the client adds: whose turn it is, the last year's events and map, and the generals' names. They are checked when loaded.
 

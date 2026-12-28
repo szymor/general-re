@@ -46,7 +46,10 @@ MainFrame::MainFrame() : settings(dataPath("settings.txt")), hall(dataPath("hall
   }
   if (settings.text("language", "").empty()) {
     const auto system = wxLocale::GetLanguageInfo(wxLocale::GetSystemLanguage());
-    settings.set("language", system != nullptr && system->CanonicalName.StartsWith("ru") ? "ru" : "en");
+    std::string language = "en";
+    for (const auto& known : Texts::languages())
+      if (system != nullptr && system->CanonicalName.StartsWith(known)) language = known;
+    settings.set("language", language);
   }
   applySettings();
   SetMinClientSize(FromDIP(wxSize(980, 690)));

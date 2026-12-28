@@ -26,4 +26,5 @@ draw() {  # language, title
 }
 
 draw en 'General'
+draw pl 'Generał'
 draw ru 'Генерал'

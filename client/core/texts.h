@@ -10,7 +10,7 @@ namespace general {
 class Texts {
 public:
   static Texts& get();
-  void use(const std::string& language);  // "en", "ru"
+  void use(const std::string& language);  // one of languages()
   const std::string& language() const { return language_; }
   bool has(const std::string& key) const;
   const std::string& find(const std::string& key) const;

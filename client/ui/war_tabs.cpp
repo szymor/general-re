@@ -28,8 +28,8 @@ public:
     list->body()->Add(countries_, 1, wxEXPAND);
     left->Add(list, 5, wxEXPAND | wxBOTTOM, FromDIP(kGap));
     auto* staff = new Card(this, tr("borders.generals"));
-    generals_ = new Table(staff, {{tr("column.name"), 6}, {tr("column.age"), 3, true}, {tr("column.speed"), 4, true}, {tr("column.grade"), 4, true},
-                                  {tr("column.skill"), 3, true}, {tr("column.morale"), 4, true}, {tr("column.orders"), 8}, {tr("column.soldiers"), 5, true}});
+    generals_ = new Table(staff, {{tr("column.name"), 12}, {tr("column.age"), 6, true}, {tr("column.speed"), 9, true}, {tr("column.grade"), 7, true},
+                                  {tr("column.skill"), 9, true}, {tr("column.morale"), 7, true}, {tr("column.orders"), 17}, {tr("column.soldiers"), 10, true}});
     generals_->onSelect = [this](int) { showArmy(); };
     generals_->onMenu = [this](int row) { menu(row, true); };
     generals_->onDouble = [this](int row, int) { menu(row, true); };
