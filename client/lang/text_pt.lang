@@ -284,7 +284,6 @@ option.population_to_winner = O vencedor fica com a população do país destru�
 option.population_to_winner.text = Ligado: quem destrói um país recebe também seus camponeses. Desligado: eles se perdem com ele.
 ai.advanced = Avançados
 ai.standard = Padrão
-ai.classic = Clássicos (exatamente como no original)
 
 graphs.show = Mostrar
 graphs.countries = Países

@@ -226,7 +226,7 @@ void Server::handle(const Guest& g, Kind kind, std::string_view content) {
     net::Welcome welcome;
     welcome.name = config_.name;
     welcome.message = config_.message;
-    welcome.scripts = library_.names();
+    welcome.scripts = library_.players();
     if (welcome.scripts.size() > static_cast<std::size_t>(net::kMostScripts)) welcome.scripts.resize(net::kMostScripts);
     g->link->send(encode(welcome));
     if (version != net::kProtocolVersion) return part(g, Reason::WrongVersion);
@@ -324,7 +324,7 @@ void Server::create(const Guest& g, const net::CreateRoom& request) {
   const auto nickname = trimmed(request.nickname);
   if (g->room || g->joining) return refuse(g, Kind::CreateRoom, Reason::NotAllowed);
   if (nickname.empty() || net::letters(nickname) > net::kNicknameLetters) return refuse(g, Kind::CreateRoom, Reason::BadName);
-  if (!request.options.valid() || library_.find(request.options.script) == nullptr) return refuse(g, Kind::CreateRoom, Reason::BadOptions);
+  if (!request.options.valid() || !library_.offers(request.options.script)) return refuse(g, Kind::CreateRoom, Reason::BadOptions);
   const auto same = std::count_if(rooms_.begin(), rooms_.end(), [&](const auto& r) { return r.second->address() == g->address; });
   if (static_cast<int>(rooms_.size()) >= config_.rooms || same >= config_.roomsPerAddress) return refuse(g, Kind::CreateRoom, Reason::TooManyRooms);
 

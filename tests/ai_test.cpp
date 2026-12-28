@@ -136,6 +136,19 @@ TEST(Api, ScriptsDoNotShareAnything) {
 }
 
 // Complete games with the corrected rules: no script fails, and everything stays consistent.
+// Choosing a script without play(), such as the shared "classic", would leave countries idle.
+TEST(Games, EveryPlayerOnOfferPlays) {
+  const ScriptLibrary library;
+  EXPECT_EQ(library.players(), (std::vector<std::string>{"advanced", "standard"}));
+  EXPECT_FALSE(library.offers("classic"));
+  for (const auto& name : library.players()) {
+    auto s = computerGame(name);
+    const auto result = playTurn(s, 1, library);
+    EXPECT_TRUE(result.ok()) << name << ": " << result.error;
+    EXPECT_GT(s.country(1).sown, 0) << name;
+  }
+}
+
 TEST(Games, SuppliedScriptsPlayToTheEnd) {
   const ScriptLibrary library;
   for (const char* script : {"standard", "advanced", "example"})

@@ -284,7 +284,6 @@ option.population_to_winner = Переможець забирає населен
 option.population_to_winner.text = Увімкнено: хто знищить країну, отримає і її селян. Вимкнено: вони гинуть разом із нею.
 ai.advanced = Просунуті
 ai.standard = Стандартні
-ai.classic = Класичні (точно як в оригіналі)
 
 graphs.show = Показати
 graphs.countries = Країни

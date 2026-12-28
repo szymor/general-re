@@ -92,7 +92,7 @@ int main(int argc, char** argv) {
   try {
     ScriptLibrary library;
     if (!scripts.empty()) library.addFolder(scripts);
-    for (const auto& name : library.names())
+    for (const auto& name : library.players())
       if (!net::isCleanText(name) || name.size() > net::kLongestScript) throw std::runtime_error("a computer player's name is not usable: " + name);
     asio::io_context io;
     server::Server server(io, config, library);

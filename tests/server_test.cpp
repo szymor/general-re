@@ -599,6 +599,25 @@ TEST(Network, ContinuesAfterARestart) {
   std::filesystem::remove_all(config.dataFolder);
 }
 
+// "classic" only holds what the original players share: countries using it would stand idle.
+TEST(Network, OnlyRealComputerPlayers) {
+  TestServer server;
+  Clients clients;
+  auto& host = clients.connect(server.port);
+  EXPECT_EQ(host.welcome.scripts, (std::vector<std::string>{"advanced", "standard"}));
+  Reason refused{};
+  host.onChange = [&](Change c) { if (c == Change::Refused) refused = host.refusal.reason; };
+  auto options = roomOptions();
+  options.script = "classic";
+  host.createRoom("Host", options, "");
+  ASSERT_TRUE(clients.until([&] { return refused == Reason::BadOptions; }));
+  host.createRoom("Host", roomOptions(), "");
+  ASSERT_TRUE(clients.until([&] { return host.stage() == Stage::Waiting; }));
+  refused = {};
+  host.setOptions(options);
+  ASSERT_TRUE(clients.until([&] { return refused == Reason::BadOptions; }));
+}
+
 TEST(Network, GivesTheHostControl) {
   TestServer server;
   Clients clients;

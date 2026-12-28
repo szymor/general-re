@@ -176,8 +176,7 @@ NewGamePage::NewGamePage(MainFrame& frame) : Page(&frame), frame_(frame) {
   wxArrayString titles;
   std::vector<std::string> scripts;
   int chosen = 0;
-  for (const auto& name : frame.library.names()) {
-    if (name == "example") continue;  // only shows how to write one
+  for (const auto& name : frame.library.players()) {
     if (name == frame.computerScript()) chosen = static_cast<int>(scripts.size());
     scripts.push_back(name);
     titles.push_back(w(scriptTitle(name)));

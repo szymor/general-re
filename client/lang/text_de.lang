@@ -284,7 +284,6 @@ option.population_to_winner = Der Sieger bekommt die Menschen eines zerstörten 
 option.population_to_winner.text = An: Wer ein Land zerstört, bekommt auch dessen Bauern. Aus: Sie gehen mit ihm verloren.
 ai.advanced = Fortgeschritten
 ai.standard = Standard
-ai.classic = Klassisch (genau wie im Original)
 
 graphs.show = Zeigen
 graphs.countries = Länder

@@ -21,7 +21,7 @@ struct ScriptResult {
   bool ok() const { return error.empty(); }
 };
 
-// The scripts that computer players may use, by name. Starts with the supplied ones.
+// The scripts of computer players, by name. Starts with the supplied ones.
 class ScriptLibrary {
 public:
   ScriptLibrary();
@@ -30,7 +30,10 @@ public:
   // player, never for scripts sent by other players.
   void addFolder(const std::string& path);
   const std::string* find(const std::string& name) const;
-  std::vector<std::string> names() const;
+  // The computer players people can choose. Leaves out "classic", which only holds what the
+  // two original players share, and "example", which shows how to write one.
+  std::vector<std::string> players() const;
+  bool offers(const std::string& name) const;
 
 private:
   std::map<std::string, std::string> sources_;

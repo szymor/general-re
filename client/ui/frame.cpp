@@ -125,7 +125,7 @@ void MainFrame::applySettings() {
 
 std::string MainFrame::computerScript() const {
   const auto name = settings.text("ai", "advanced");
-  return library.find(name) != nullptr ? name : "advanced";
+  return library.offers(name) ? name : "advanced";
 }
 
 Rules MainFrame::rules() const {

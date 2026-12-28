@@ -284,7 +284,6 @@ option.population_to_winner = Vítěz získá obyvatele zničené země
 option.population_to_winner.text = Zapnuto: kdo zničí zemi, dostane i její rolníky. Vypnuto: přijdou nazmar s ní.
 ai.advanced = Pokročilí
 ai.standard = Standardní
-ai.classic = Klasičtí (přesně jako v originálu)
 
 graphs.show = Ukázat
 graphs.countries = Země

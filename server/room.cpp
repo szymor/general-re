@@ -258,7 +258,7 @@ void Room::ready(int player, bool ready) {
 std::optional<Reason> Room::setOptions(int player, const net::RoomOptions& options) {
   if (!isHost(player)) return Reason::NotAllowed;
   if (phase_ != Phase::Waiting || starting_) return Reason::AlreadyStarted;
-  if (!options.valid() || house_.library().find(options.script) == nullptr || options.players < static_cast<int>(players_.size())) return Reason::BadOptions;
+  if (!options.valid() || !house_.library().offers(options.script) || options.players < static_cast<int>(players_.size())) return Reason::BadOptions;
   if (options == options_) return {};
   options_ = options;
   // Everybody agreed to something else.

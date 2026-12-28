@@ -500,11 +500,14 @@ int playScript(lua_State* L) {
 
 ScriptLibrary::ScriptLibrary() : sources_(embeddedScripts()) {}
 
-std::vector<std::string> ScriptLibrary::names() const {
+std::vector<std::string> ScriptLibrary::players() const {
   std::vector<std::string> result;
-  for (const auto& [name, source] : sources_) result.push_back(name);
+  for (const auto& [name, source] : sources_)
+    if (offers(name)) result.push_back(name);
   return result;
 }
+
+bool ScriptLibrary::offers(const std::string& name) const { return name != "classic" && name != "example" && find(name) != nullptr; }
 
 const std::string* ScriptLibrary::find(const std::string& name) const {
   const auto found = sources_.find(name);

@@ -284,7 +284,6 @@ option.population_to_winner = Yok edilen ülkenin halkı kazananın olur
 option.population_to_winner.text = Açık: bir ülkeyi yok eden, köylülerini de alır. Kapalı: köylüler ülkeyle birlikte yok olur.
 ai.advanced = Gelişmiş
 ai.standard = Standart
-ai.classic = Klasik (tam özgün oyundaki gibi)
 
 graphs.show = Göster
 graphs.countries = Ülkeler
