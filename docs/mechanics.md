@@ -136,7 +136,7 @@ A science can gain only one level per year. Sciences are processed in the order 
 
 Round( W²/N × (skill+1)/4 × G / (age/15) × (Trunc((0.3 × speed)^1.15) + 1) ), with G = 1, 3, 9, 18, 36 for grades 1-5. N is the starting number of countries.
 
-**Death age** ● `0x5012cc`: 60 + r, where r = Random(40). With probability 1/2 r is divided by 3; otherwise, again with probability 1/2, by 2. Half of all generals therefore die at 73 or younger. A new general starts with the order *study*.
+**Death age** ● `0x5012cc`: 60 + r, where r = Random(40). With probability 1/2 r is divided by 3; otherwise, again with probability 1/2, by 2. Half of all generals therefore have a death age of 68 or less, and die in the year after it. A new general starts with the order *study*.
 
 ### Yearly turn ✔ `0x502a34`
 
