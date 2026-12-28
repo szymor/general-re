@@ -89,6 +89,7 @@ info.report = Description of the battle
 info.army = Army
 info.morale = Morale
 info.peace = Nobody attacked you, and you attacked nobody.
+info.fallen = Your country has fallen and takes no part in battles any more.
 info.welcome.title = Welcome
 info.welcome = {0}, you rule {1}: {2} sq. km of land and everyone who lives there.\n\nConquer all other countries before they conquer you.\n\nBegin on the Economy page: sow grain, sell what is left over, then hire scientists and soldiers. On the Science page give the scientists work. Later hire generals and send them to your borders.\n\nPress Next when you have finished your turn. Press F1 on any page for an explanation.
 
@@ -322,7 +323,6 @@ over.draw.text = The game has lasted {0} years and nobody has won.
 over.year = Battles in year {0}
 over.menu = To the menu
 over.back = I'll be back!
-over.fallen = {0}, {1} is destroyed.\n\nYOU LOSE
 
 ask.sow = You have not sown any grain, so there will be no harvest.\n\nEnd the turn anyway?
 ask.wages = End the turn anyway?
@@ -418,7 +418,7 @@ net.processing = the year ends…
 net.paused = paused
 net.take.back = Take back
 net.leave.game = Leave the game? The computer will play for you until you return. You can return from the page “Network game” as long as the game goes on.
-net.fallen = You can stay and watch, or leave the game.
+net.watch = Stay and watch
 room.name = Name of the room
 room.name.first = Game of {0}
 room.password = Password

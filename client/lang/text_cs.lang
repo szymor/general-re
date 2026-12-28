@@ -89,6 +89,7 @@ info.report = Popis bitvy
 info.army = Armáda
 info.morale = Morálka
 info.peace = Nikdo na vás nezaútočil a vy jste nezaútočili na nikoho.
+info.fallen = Vaše země padla a bitev se už neúčastní.
 info.welcome.title = Vítejte
 info.welcome = {0}, toto je vaše země: {1}. Je to {2} km² půdy a všichni, kdo na ní žijí.\n\nDobuďte všechny ostatní země dřív, než ony dobudou vás.\n\nZačněte na stránce Hospodářství: zasejte obilí, prodejte, co zbude, a pak najměte vědce a vojáky. Na stránce Věda dejte vědcům práci. Později najměte generály a pošlete je na hranice.\n\nAž dokončíte tah, stiskněte Další. Klávesa F1 na kterékoli stránce ukáže vysvětlení.
 
@@ -322,7 +323,6 @@ over.draw.text = Hra trvala {0} let a nikdo nezvítězil.
 over.year = Bitvy v roce {0}
 over.menu = Do nabídky
 over.back = Ještě se vrátím!
-over.fallen = {0}, vaše země ({1}) je zničena.\n\nPROHRÁLI JSTE
 
 ask.sow = Nic jste nezaseli, takže nebude žádná úroda.\n\nPřesto ukončit tah?
 ask.wages = Přesto ukončit tah?
@@ -418,7 +418,7 @@ net.processing = rok končí…
 net.paused = pozastaveno
 net.take.back = Vzít zpět
 net.leave.game = Opustit hru? Počítač bude hrát za vás, dokud se nevrátíte. Vrátit se můžete ze stránky „Síťová hra“, dokud hra trvá.
-net.fallen = Můžete zůstat a dívat se, nebo hru opustit.
+net.watch = Zůstat a dívat se
 room.name = Název místnosti
 room.name.first = Hra: {0}
 room.password = Heslo

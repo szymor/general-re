@@ -89,6 +89,7 @@ info.report = Savaşın anlatımı
 info.army = Ordu
 info.morale = Moral
 info.peace = Kimse size saldırmadı, siz de kimseye saldırmadınız.
+info.fallen = Ülkeniz düştü ve artık savaşlara katılmıyor.
 info.welcome.title = Hoş geldiniz
 info.welcome = {0}, işte ülkeniz: {1}. {2} km² toprak ve üzerinde yaşayan herkes sizin.\n\nDiğer ülkeler sizi fethetmeden siz hepsini fethedin.\n\nEkonomi sayfasından başlayın: tahıl ekin, artanı satın, sonra bilgin ve asker tutun. Bilim sayfasında bilginlere iş verin. Daha sonra general tutup sınırlarınıza gönderin.\n\nTurunuzu bitirince İleri düğmesine basın. Açıklama için herhangi bir sayfada F1’e basın.
 
@@ -322,7 +323,6 @@ over.draw.text = Oyun {0} yıl sürdü ve kazanan olmadı.
 over.year = Savaşlar, yıl {0}
 over.menu = Menüye
 over.back = Geri döneceğim!
-over.fallen = {0}, ülkeniz ({1}) yok edildi.\n\nKAYBETTİNİZ
 
 ask.sow = Hiç tahıl ekmediniz, bu yüzden hasat olmayacak.\n\nTur yine de bitsin mi?
 ask.wages = Tur yine de bitsin mi?
@@ -418,7 +418,7 @@ net.processing = yıl bitiyor…
 net.paused = duraklatıldı
 net.take.back = Geri al
 net.leave.game = Oyundan çıkılsın mı? Siz dönene kadar yerinize bilgisayar oynar. Oyun sürdükçe “Ağ oyunu” sayfasından dönebilirsiniz.
-net.fallen = Kalıp izleyebilir ya da oyundan çıkabilirsiniz.
+net.watch = Kal ve izle
 room.name = Odanın adı
 room.name.first = Oyun: {0}
 room.password = Parola

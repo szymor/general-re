@@ -262,7 +262,7 @@ wxSizer* ResultPage::lastBattlesView(const std::shared_ptr<Session>& session, in
     rows.push_back({{battleSummary(*session, b), attacked ? colour::bad : colour::ink}});
   }
   list->setRows(std::move(rows));
-  if (battles.empty()) report->setLines({{tr("info.peace"), Tone::Quiet}});
+  if (battles.empty()) report->setLines({{tr(viewer != 0 && !s.country(viewer).alive ? "info.fallen" : "info.peace"), Tone::Quiet}});
   else list->select(0);
   if (mood_ != Mood::Calm) {
     world->setTitle(tr("over.year", s.year - 1), *wxWHITE);
@@ -277,8 +277,14 @@ FallenPage::FallenPage(MainFrame& frame, int country, std::function<void()> next
   auto* all = new wxBoxSizer(wxVERTICAL);
   all->Add(result({{s.country(country).ruler, 1.8, *wxWHITE, 2}, {tr("report.destroyed", countryName(s, country)), 1.6, kYellow, 2}, {tr("over.lost"), 3.4, *wxBLACK, 4}}),
            4, wxEXPAND | wxALL, FromDIP(12));
-  all->Add(lastBattlesView(frame.session, country, ownBattles(*frame.session, country)), 5, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
-  all->Add(new Button(this, tr("game.next"), Icon::Next, [&frame, next] { frame.CallAfter(next); }), 0, wxALIGN_RIGHT | wxRIGHT | wxBOTTOM, FromDIP(12));
+  // A copy: in a network game the others may play on while this page is open.
+  all->Add(lastBattlesView(std::make_shared<Session>(*frame.session), country, ownBattles(*frame.session, country)), 5, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
+  auto* buttons = new wxBoxSizer(wxHORIZONTAL);
+  const bool network = frame.isNetworkGame();
+  if (network) buttons->Add(new Button(this, tr("game.exit.tip"), Icon::Exit, [&frame] { frame.leaveGame(); }), 0);
+  buttons->AddStretchSpacer();
+  buttons->Add(new Button(this, tr(network ? "net.watch" : "game.next"), Icon::Next, [&frame, next] { frame.CallAfter(next); }), 0);
+  all->Add(buttons, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
   SetSizer(all);
 }
 

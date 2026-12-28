@@ -89,6 +89,7 @@ info.report = Opis bitwy
 info.army = Armia
 info.morale = Morale
 info.peace = Nikt nie zaatakował ciebie, a ty – nikogo.
+info.fallen = Twój kraj upadł i nie bierze już udziału w bitwach.
 info.welcome.title = Witaj
 info.welcome = {0}, oto twój kraj: {1}. Masz {2} km² ziemi i wszystkich, którzy na niej żyją.\n\nPodbij wszystkie inne kraje, zanim one podbiją ciebie.\n\nZacznij od strony Gospodarka: zasiej zboże, sprzedaj resztę, a potem najmij naukowców i żołnierzy. Na stronie Nauka daj naukowcom pracę. Później najmij generałów i wyślij ich na granice.\n\nNa koniec tury naciśnij Dalej. Klawisz F1 na każdej stronie pokazuje objaśnienie.
 
@@ -322,7 +323,6 @@ over.draw.text = Gra trwała {0} lat i nikt nie zwyciężył.
 over.year = Bitwy w roku {0}
 over.menu = Do menu
 over.back = Jeszcze wrócę!
-over.fallen = {0}, twój kraj ({1}) został zniszczony.\n\nPRZEGRYWASZ
 
 ask.sow = Nie zasiano zboża, więc nie będzie żniw.\n\nCzy mimo to zakończyć turę?
 ask.wages = Czy mimo to zakończyć turę?
@@ -418,7 +418,7 @@ net.processing = rok się kończy…
 net.paused = wstrzymano
 net.take.back = Cofnij
 net.leave.game = Wyjść z gry? Dopóki nie wrócisz, będzie za ciebie grał komputer. Możesz wrócić ze strony „Gra sieciowa”, dopóki gra trwa.
-net.fallen = Możesz zostać i oglądać albo wyjść z gry.
+net.watch = Zostań i oglądaj
 room.name = Nazwa pokoju
 room.name.first = Gra gracza {0}
 room.password = Hasło

@@ -315,7 +315,7 @@ public:
     std::vector<std::vector<TableCell>> rows;
     for (const auto& b : battles_) rows.push_back({{battleSummary(session, b), b.attacker == me() ? colour::ink : colour::bad}});
     list_->setRows(std::move(rows));
-    if (battles_.empty()) report_->setLines({{tr("info.peace"), Tone::Quiet}});
+    if (battles_.empty()) report_->setLines({{tr(own().alive ? "info.peace" : "info.fallen"), Tone::Quiet}});
     else list_->select(0);
   }
 

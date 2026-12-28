@@ -385,10 +385,12 @@ void MainFrame::networkChanged(NetworkClient::Change change) {
       const bool fallen = std::any_of(session->events.begin(), session->events.end(), [&](const Event& e) {
         return e.type == EventType::CountryDestroyed && e.other == session->current;
       });
-      showGame();
+      // Those who still look at the end of their country go on when they want to.
+      if (!fallen && dynamic_cast<FallenPage*>(page_) != nullptr) return;
+      if (fallen) showFallen({session->current}, [this] { showNetwork(); });
+      else showGame();
       if (!IsActive()) RequestUserAttention();
-      if (writing) static_cast<GamePage*>(page_)->write();
-      if (fallen) tell(this, tr("over.fallen", session->state.country(session->current).ruler, countryName(session->state, session->current)) + "\n\n" + tr("net.fallen"));
+      if (writing && !fallen) static_cast<GamePage*>(page_)->write();
       return;
     }
     case Change::GameOver:

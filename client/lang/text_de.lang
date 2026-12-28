@@ -89,6 +89,7 @@ info.report = Beschreibung der Schlacht
 info.army = Armee
 info.morale = Moral
 info.peace = Niemand hat dich angegriffen, und du hast niemanden angegriffen.
+info.fallen = Dein Land ist gefallen und nimmt an keinen Schlachten mehr teil.
 info.welcome.title = Willkommen
 info.welcome = {0}, dein Land heißt {1}: {2} km² Land und alle, die dort leben.\n\nErobere alle anderen Länder, bevor sie dich erobern.\n\nBeginne auf der Seite Wirtschaft: Säe Getreide, verkaufe den Rest und stelle dann Forscher und Soldaten ein. Gib den Forschern auf der Seite Forschung Arbeit. Stelle später Generäle ein und schicke sie an deine Grenzen.\n\nDrücke Weiter, wenn dein Zug fertig ist. F1 zeigt auf jeder Seite eine Erklärung.
 
@@ -322,7 +323,6 @@ over.draw.text = Das Spiel hat {0} Jahre gedauert, und niemand hat gewonnen.
 over.year = Schlachten im Jahr {0}
 over.menu = Zum Menü
 over.back = Ich komme wieder!
-over.fallen = {0}, dein Land ({1}) ist zerstört.\n\nDU HAST VERLOREN
 
 ask.sow = Du hast kein Getreide gesät, also wird es keine Ernte geben.\n\nZug trotzdem beenden?
 ask.wages = Zug trotzdem beenden?
@@ -418,7 +418,7 @@ net.processing = das Jahr endet…
 net.paused = pausiert
 net.take.back = Zurücknehmen
 net.leave.game = Das Spiel verlassen? Der Computer spielt für dich, bis du zurückkommst. Das geht über die Seite „Netzwerkspiel“, solange das Spiel läuft.
-net.fallen = Du kannst bleiben und zusehen oder das Spiel verlassen.
+net.watch = Bleiben und zusehen
 room.name = Name des Raums
 room.name.first = Spiel von {0}
 room.password = Passwort

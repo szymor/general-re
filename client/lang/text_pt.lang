@@ -89,6 +89,7 @@ info.report = Descrição da batalha
 info.army = Exército
 info.morale = Moral
 info.peace = Ninguém atacou você, e você não atacou ninguém.
+info.fallen = Seu país caiu e não participa mais das batalhas.
 info.welcome.title = Boas-vindas
 info.welcome = {0}, este é o seu país: {1}. São {2} km² de terra e todos os que vivem nela.\n\nConquiste todos os outros países antes que conquistem você.\n\nComece na página Economia: semeie grãos, venda o que sobrar e contrate cientistas e soldados. Na página Ciência, dê trabalho aos cientistas. Mais tarde, contrate generais e envie-os às suas fronteiras.\n\nAperte Avançar quando terminar o turno. Aperte F1 em qualquer página para ver uma explicação.
 
@@ -322,7 +323,6 @@ over.draw.text = O jogo durou {0} anos e ninguém venceu.
 over.year = Batalhas no ano {0}
 over.menu = Ao menu
 over.back = Eu voltarei!
-over.fallen = {0}, seu país ({1}) foi destruído.\n\nVOCÊ PERDEU
 
 ask.sow = Você não semeou nada, então não haverá colheita.\n\nTerminar o turno mesmo assim?
 ask.wages = Terminar o turno mesmo assim?
@@ -418,7 +418,7 @@ net.processing = o ano termina…
 net.paused = em pausa
 net.take.back = Desfazer
 net.leave.game = Sair do jogo? O computador jogará por você até que você volte. Você pode voltar pela página “Jogo em rede” enquanto o jogo continuar.
-net.fallen = Você pode ficar e assistir, ou sair do jogo.
+net.watch = Ficar e assistir
 room.name = Nome da sala
 room.name.first = Jogo de {0}
 room.password = Senha
