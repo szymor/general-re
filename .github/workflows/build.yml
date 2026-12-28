@@ -1,4 +1,5 @@
-# Builds, tests and packages the game on all three systems. The packages are at the bottom of the
+# Builds, tests and packages the game: on Linux for every push, on Windows and macOS only for releases
+# (tags) and when started by hand, so that development does not wait for them. The packages are at the bottom of the
 # page of each run. A tag beginning with "v" also makes a draft of a release, for the owner to publish.
 name: Build
 
@@ -80,6 +81,7 @@ jobs:
 
   windows:
     name: Windows
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     runs-on: windows-2025
     timeout-minutes: 60
     defaults:
@@ -129,8 +131,7 @@ jobs:
 
   macos:
     name: macOS
-    # A minute here counts as much as ten on Linux, so not for every push to every branch.
-    if: github.ref_type == 'tag' || github.ref_name == 'master' || startsWith(github.ref_name, 'ci') || github.event_name == 'workflow_dispatch'
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     runs-on: macos-15
     timeout-minutes: 60
     env:
