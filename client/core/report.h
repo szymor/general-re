@@ -26,6 +26,9 @@ std::vector<Line> yearReport(const Session& session, int viewer);
 std::vector<Line> battleList(const Session& session, int viewer);
 // The battles a player took part in, with everything he may know about them.
 std::vector<Battle> ownBattles(const Session& session, int viewer);
+// The battles to describe at the end of a game: the player's own in a network game, otherwise
+// the winner's, or those of all humans if none of them has won.
+std::vector<Battle> lastBattles(const Session& session);
 std::string battleSummary(const Session& session, const Battle& battle);
 std::vector<Line> battleReport(const Session& session, const Battle& battle);
 

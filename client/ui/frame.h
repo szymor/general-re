@@ -34,6 +34,8 @@ public:
   void showHelp(const std::string& topic = "start");
   std::string helpTopic = "start";  // for F1, set by the page shown
   void showGameOver();
+  // A page for each of these countries, then `next`.
+  void showFallen(std::vector<int> countries, std::function<void()> next);
   // The clock and the page of a turn survive a new game page, for example after a change of language.
   struct TurnMark { int year = 0, country = 0; long started = 0; int tab = 0; } turnMark;
 

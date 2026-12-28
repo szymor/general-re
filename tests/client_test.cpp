@@ -258,6 +258,29 @@ TEST(Session, OthersBattlesStaySecret) {
   EXPECT_EQ(ownBattles(s, 4).size(), 1u);
 }
 
+TEST(Session, LastBattlesAreTheWinnersOrThoseOfAllHumans) {
+  Session s(makeGame(6, 2));
+  const auto battle = [&](int a, int b) {
+    s.events.push_back({EventType::BattleStarted, a, b, 3, 4, {0, 0, 1, 1, 1, 1, 1, 1, 90, 80}});
+    s.events.push_back({EventType::BattleEnded, a, b, 0, 0, {0, 0, 1, 3, 0, 9}});
+  };
+  battle(3, 2), battle(4, 5), battle(1, 2), battle(3, 1);
+  const auto pairs = [&] {
+    std::vector<std::pair<int, int>> result;
+    for (const auto& b : lastBattles(s)) result.emplace_back(b.attacker, b.defender);
+    return result;
+  };
+  using Pairs = std::vector<std::pair<int, int>>;
+  s.current = 2;  // a network game
+  EXPECT_EQ(pairs(), (Pairs{{3, 2}, {1, 2}}));
+  s.current = 0;
+  EXPECT_EQ(pairs(), (Pairs{{3, 2}, {1, 2}, {3, 1}}));
+  for (int c = 2; c <= 6; ++c) s.state.country(c).alive = false, s.state.country(c).area = 0;
+  s.state.outcome = Outcome::Won;
+  EXPECT_EQ(winner(s.state), 1);
+  EXPECT_EQ(pairs(), (Pairs{{1, 2}, {3, 1}}));
+}
+
 TEST(Session, DamagedSavesAreRefused) {
   const ScriptLibrary library;
   Session s(makeGame(5, 1));

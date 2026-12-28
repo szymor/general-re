@@ -179,6 +179,13 @@ void MainFrame::showGraphs() {
 void MainFrame::showHelp(const std::string& topic) { HelpDialog(this, topic).ShowModal(); }
 void MainFrame::showGameOver() { showPage(new GameOverPage(*this)); }
 
+void MainFrame::showFallen(std::vector<int> countries, std::function<void()> next) {
+  if (countries.empty()) return next();
+  const int country = countries.front();
+  countries.erase(countries.begin());
+  showPage(new FallenPage(*this, country, [this, countries, next] { showFallen(countries, next); }));
+}
+
 void MainFrame::startGame(GameState state) {
   session = std::make_shared<Session>(std::move(state));
   turnMark = {};
@@ -195,6 +202,7 @@ void MainFrame::showTurn(bool handover) {
 
 void MainFrame::endTurn() {
   if (isNetworkGame()) return network->endTurn(!network->hasFinished());
+  const int humans = session->humansLeft();
   const auto step = [&] {
     const wxBusyCursor busy;
     return session->endTurn(library);
@@ -204,13 +212,14 @@ void MainFrame::endTurn() {
   if (step == Session::Step::GameOver) {
     wxRemoveFile(w(dataPath("autosave.general")));
     const int place = hall.add(session->state);
-    showGameOver();
-    if (place >= 0) tell(this, tr("over.record", place + 1));
-    return;
+    // A single player sees everything on the last page.
+    return showFallen(humans > 1 ? session->fallenHumans() : std::vector<int>{}, [this, place] {
+      showGameOver();
+      if (place >= 0) tell(this, tr("over.record", place + 1));
+    });
   }
   autosave();
-  for (int c : session->fallenHumans()) tell(this, tr("over.fallen", session->state.country(c).ruler, countryName(session->state, c)));
-  showTurn();
+  showFallen(session->fallenHumans(), [this] { showTurn(); });
 }
 
 void MainFrame::autosave() {

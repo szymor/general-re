@@ -9,6 +9,7 @@
 #include <thread>
 
 #include "client/core/network.h"
+#include "client/core/report.h"
 #include "engine/battle.h"
 #include "engine/economy.h"
 #include "engine/save.h"
@@ -322,7 +323,8 @@ TEST(Network, PlaysLikeALocalGame) {
   startGame(clients, server, 3, roomOptions());
   Session local(server.world().state);
   const ScriptLibrary library;
-  for (int years = 0; years < 40 && !local.isOver(); ++years) {
+  std::size_t described = 0;
+  for (int years = 0; years < 120 && !local.isOver(); ++years) {
     const int year = local.state.year;
     for (auto& c : clients.all) {
       if (!c->session->state.country(c->session->current).alive) continue;
@@ -345,12 +347,19 @@ TEST(Network, PlaysLikeALocalGame) {
       ASSERT_TRUE(saveGame(world.state) == saveGame(same)) << "year " << year;
     }
     ASSERT_EQ(world.events.size(), local.events.size());
+    // Everybody can read the battles of the last year, also on the last page of the game.
+    for (auto& c : clients.all) {
+      const auto expected = ownBattles(local, c->session->current), known = lastBattles(*c->session);
+      ASSERT_EQ(known.size(), expected.size());
+      for (std::size_t i = 0; i < known.size(); ++i) ASSERT_EQ(battleReport(*c->session, known[i]).size(), battleReport(local, expected[i]).size());
+      described += local.isOver() ? known.size() : 0;
+    }
   }
   for (auto& c : clients.all) EXPECT_EQ(c->corrections, 0);
-  if (local.isOver()) {
-    ASSERT_TRUE(clients.until([&] { return clients.all[0]->stage() == Stage::Over; }));
-    EXPECT_EQ(clients.all[0]->session->state.history, local.state.history);
-  }
+  ASSERT_TRUE(local.isOver());
+  EXPECT_GT(described, 0u);
+  ASSERT_TRUE(clients.until([&] { return clients.all[0]->stage() == Stage::Over; }));
+  EXPECT_EQ(clients.all[0]->session->state.history, local.state.history);
 }
 
 TEST(Network, WorksOverIPv4AndIPv6) {

@@ -195,12 +195,62 @@ GameOptionsDialog::GameOptionsDialog(MainFrame& frame) : wxDialog(&frame, wxID_A
 
 // --- End of a game ---
 
+namespace {
+
+// All battles of the last year, and those in `battles` described. `viewer`: whose are marked, or 0.
+wxSizer* lastBattlesView(wxWindow* parent, const std::shared_ptr<Session>& session, int viewer, const std::vector<Battle>& battles) {
+  auto* row = new wxBoxSizer(wxHORIZONTAL);
+  const auto& s = session->state;
+  auto* world = new Card(parent, tr("over.year", s.year - 1));
+  auto* names = new TextView(world);
+  names->setLines(battleList(*session, viewer));
+  world->body()->Add(names, 1, wxEXPAND);
+  row->Add(world, 5, wxEXPAND | wxRIGHT, parent->FromDIP(kGap));
+  auto* own = new Card(parent, tr("info.action"));
+  auto* list = new Table(own, {{"", 1, false}}, false);
+  own->body()->Add(list, 1, wxEXPAND);
+  row->Add(own, 11, wxEXPAND | wxRIGHT, parent->FromDIP(kGap));
+  auto* described = new Card(parent, tr("info.report"));
+  auto* report = new TextView(described);
+  described->body()->Add(report, 1, wxEXPAND);
+  row->Add(described, 10, wxEXPAND);
+
+  list->onSelect = [session, battles, report](int i) { report->setLines(battleReport(*session, battles[static_cast<std::size_t>(i)])); };
+  std::vector<std::vector<TableCell>> rows;
+  for (const auto& b : battles) {
+    const bool attacked = viewer != 0 ? b.attacker != viewer : s.country(b.attacker).controller != Controller::Human;
+    rows.push_back({{battleSummary(*session, b), attacked ? colour::bad : colour::ink}});
+  }
+  list->setRows(std::move(rows));
+  if (battles.empty()) report->setLines({{tr("info.peace"), Tone::Quiet}});
+  else list->select(0);
+  return row;
+}
+
+}  // namespace
+
+FallenPage::FallenPage(MainFrame& frame, int country, std::function<void()> next) : Page(&frame) {
+  const auto& s = frame.session->state;
+  auto* all = new wxBoxSizer(wxVERTICAL);
+  auto* card = new Card(this);
+  auto* label = new Label(card, "", 1.6, true, Label::Align::Centre);
+  label->set(tr("over.fallen", s.country(country).ruler, countryName(s, country)), colour::bad);
+  label->wrap();
+  label->SetMinSize(FromDIP(wxSize(-1, 120)));
+  card->body()->Add(label, 0, wxEXPAND | wxALL, FromDIP(8));
+  all->Add(card, 0, wxEXPAND | wxALL, FromDIP(12));
+  all->Add(lastBattlesView(this, frame.session, country, ownBattles(*frame.session, country)), 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
+  all->Add(new Button(this, tr("game.next"), Icon::Next, [&frame, next] { frame.CallAfter(next); }), 0, wxALIGN_RIGHT | wxRIGHT | wxBOTTOM, FromDIP(12));
+  SetSizer(all);
+}
+
 GameOverPage::GameOverPage(MainFrame& frame) : Page(&frame) {
   const auto& s = frame.session->state;
   const int won = winner(s);
   const bool human = won != 0 && s.country(won).controller == Controller::Human;
-  auto* all = new wxBoxSizer(wxHORIZONTAL);
-  auto* left = new wxBoxSizer(wxVERTICAL);
+  const auto battles = lastBattles(*frame.session);
+  auto* all = new wxBoxSizer(wxVERTICAL);
+  auto* top = new wxBoxSizer(wxHORIZONTAL);
   auto* card = new Card(this);
   const auto line = [&](const std::string& text, double size, const wxColour& ink, int height) {
     auto* label = new Label(card, text, size, size > 1, Label::Align::Centre);
@@ -228,23 +278,20 @@ GameOverPage::GameOverPage(MainFrame& frame) : Page(&frame) {
     line(tr(s.outcome == Outcome::Draw ? "over.draw" : "over.lost"), 2.0, colour::bad, 40);
     line(s.outcome == Outcome::Draw ? tr("over.draw.text", kLastYear) : won != 0 ? tr("over.winner", countryName(s, won)) : tr("over.lost.text"), 1.2, colour::ink, 80);
   }
-  left->Add(card, 0, wxEXPAND | wxBOTTOM, FromDIP(kGap));
-  auto* last = new Card(this, tr("over.year", s.year - 1));
-  auto* text = new TextView(last);
-  text->setLines(battleList(*frame.session, 0));
-  last->body()->Add(text, 1, wxEXPAND);
-  left->Add(last, 1, wxEXPAND | wxBOTTOM, FromDIP(kGap));
+  card->SetMinSize(FromDIP(wxSize(430, -1)));
+  top->Add(card, 0, wxEXPAND | wxRIGHT, FromDIP(kGap));
+  auto* map = new MapView(this);
+  map->show(s, std::vector<bool>(kMaxCountries + 1, true), frame.session->oldOwners);
+  top->Add(map, 1, wxEXPAND);
+  all->Add(top, 5, wxEXPAND | wxALL, FromDIP(12));
+  const int viewer = frame.session->current != 0 ? frame.session->current : human ? won : 0;
+  all->Add(lastBattlesView(this, frame.session, viewer, battles), 4, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
   auto* buttons = new wxBoxSizer(wxHORIZONTAL);
   buttons->Add(new Button(this, tr("graphs"), Icon::Graph, [&frame] { frame.showGraphs(); }), 0, wxRIGHT, FromDIP(kGap));
   if (!frame.isNetworkGame()) buttons->Add(new Button(this, tr("start.hall"), Icon::Table, [&frame] { frame.showHall(); }), 0, wxRIGHT, FromDIP(kGap));
   buttons->AddStretchSpacer();
   buttons->Add(new Button(this, tr("over.menu"), Icon::Next, [&frame] { frame.leaveGame(); }), 0);
-  left->Add(buttons, 0, wxEXPAND);
-  left->SetMinSize(FromDIP(wxSize(430, -1)));
-  all->Add(left, 0, wxEXPAND | wxALL, FromDIP(12));
-  auto* map = new MapView(this);
-  map->show(s, std::vector<bool>(kMaxCountries + 1, true), frame.session->oldOwners);
-  all->Add(map, 1, wxEXPAND | wxTOP | wxRIGHT | wxBOTTOM, FromDIP(12));
+  all->Add(buttons, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
   SetSizer(all);
 }
 

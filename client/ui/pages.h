@@ -105,6 +105,12 @@ public:
   explicit GameOptionsDialog(MainFrame& frame);
 };
 
+// For a player whose country has fallen while the game goes on for others.
+class FallenPage : public Page {
+public:
+  FallenPage(MainFrame& frame, int country, std::function<void()> next);
+};
+
 class GameOverPage : public Page {
 public:
   explicit GameOverPage(MainFrame& frame);

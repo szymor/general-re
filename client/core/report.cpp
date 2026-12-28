@@ -83,6 +83,19 @@ std::vector<Battle> ownBattles(const Session& s, int viewer) {
   return battles;
 }
 
+std::vector<Battle> lastBattles(const Session& s) {
+  if (s.current != 0) return ownBattles(s, s.current);
+  const auto human = [&](int c) { return s.state.country(c).controller == Controller::Human; };
+  if (const int won = winner(s.state); won != 0 && human(won)) return ownBattles(s, won);
+  std::map<std::size_t, Battle> battles;  // in their order; one between two humans only once
+  for (int c = 1; c <= s.state.countryCount; ++c)
+    if (human(c))
+      for (const auto& b : ownBattles(s, c)) battles[b.first] = b;
+  std::vector<Battle> result;
+  for (const auto& [first, b] : battles) result.push_back(b);
+  return result;
+}
+
 namespace {
 
 struct Overview {
