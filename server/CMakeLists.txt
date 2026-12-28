@@ -1,7 +1,8 @@
 add_library(general_server_core STATIC room.cpp server.cpp)
 target_link_libraries(general_server_core PUBLIC general_net general_ai PRIVATE general_warnings)
 add_executable(general-server main.cpp)
-target_compile_definitions(general-server PRIVATE GENERAL_VERSION="${PROJECT_VERSION}")
+target_include_directories(general-server PRIVATE ${PROJECT_BINARY_DIR}/generated)
+add_dependencies(general-server general_commit)
 target_link_libraries(general-server PRIVATE general_server_core general_warnings)
 
 include(GNUInstallDirs)

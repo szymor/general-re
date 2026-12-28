@@ -8,6 +8,7 @@
 #include "client/core/orders.h"
 #include "client/core/texts.h"
 #include "client/ui/pages.h"
+#include "commit.h"
 #include "engine/game.h"
 
 namespace general::ui {
@@ -130,7 +131,7 @@ void StartPage::decorate(wxDC& dc) {
   if (title_.IsOk()) dc.DrawBitmap(title_, FromDIP(32), FromDIP(20), true);
   dc.SetFont(font(this, 1.0));
   dc.SetTextForeground(*wxWHITE);
-  dc.DrawText(w(tr("version", GENERAL_VERSION)), FromDIP(12), size.y - dc.GetCharHeight() - FromDIP(8));
+  dc.DrawText(w(tr("version", GENERAL_COMMIT)), FromDIP(12), size.y - dc.GetCharHeight() - FromDIP(8));
 }
 
 // --- New game ---

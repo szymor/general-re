@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(general VERSION 0.1.0 LANGUAGES C CXX)
+project(general LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -18,6 +18,13 @@ if(MSVC)
 else()
   target_compile_options(general_warnings INTERFACE -Wall -Wextra -Wpedantic $<$<BOOL:${GENERAL_WARNINGS_AS_ERRORS}>:-Werror>)
 endif()
+
+# The program shows the commit it was built from instead of a version number.
+set(GENERAL_COMMIT "" CACHE STRING "Commit to show, if the source is not a Git repository")
+add_custom_target(general_commit
+  COMMAND ${CMAKE_COMMAND} -DSOURCE=${PROJECT_SOURCE_DIR} -DOUTPUT=${PROJECT_BINARY_DIR}/generated/commit.h
+    "-DCOMMIT=${GENERAL_COMMIT}" -P ${PROJECT_SOURCE_DIR}/cmake/commit.cmake
+  BYPRODUCTS ${PROJECT_BINARY_DIR}/generated/commit.h VERBATIM)
 
 add_subdirectory(engine)
 add_subdirectory(ai)

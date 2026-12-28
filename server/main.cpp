@@ -5,6 +5,7 @@
 #include <iostream>
 #include <string>
 
+#include "commit.h"
 #include "net/wire.h"
 #include "server/server.h"
 
@@ -60,7 +61,7 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
       const std::string option = argv[i];
       if (option == "--help") return std::cout << kUsage, 0;
-      if (option == "--version") return std::cout << "general-server " GENERAL_VERSION ", protocol " << net::kProtocolVersion << "\n", 0;
+      if (option == "--version") return std::cout << "general-server " GENERAL_COMMIT ", protocol " << net::kProtocolVersion << "\n", 0;
       if (option == "--quiet") {
         quiet = true;
         continue;
