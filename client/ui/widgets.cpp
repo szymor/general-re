@@ -145,16 +145,18 @@ wxSize Button::DoGetBestClientSize() const {
   const auto text = dc.GetMultiLineTextExtent(label_);
   if (look_ == Look::Tall) return {std::max(text.x, iconSize()) + FromDIP(20), text.y + iconSize() + FromDIP(14)};
   const int icon = icon_ == Icon::None ? 0 : iconSize() + FromDIP(8);
-  return {text.x + icon + FromDIP(look_ == Look::Small ? 12 : 20), std::max(std::max(text.y, icon == 0 ? 0 : iconSize()) + FromDIP(look_ == Look::Small ? 6 : 12), FromDIP(look_ == Look::Small ? 22 : 30))};
+  return {text.x + icon + FromDIP(look_ == Look::Small ? 18 : 24), std::max(std::max(text.y, icon == 0 ? 0 : iconSize()) + FromDIP(8), FromDIP(look_ == Look::Menu ? 40 : 36))};
 }
 
 void Button::draw(wxDC& dc, wxGraphicsContext& gc) {
   const auto size = GetClientSize();
   const bool active = IsEnabled();
-  const wxColour ink = active ? ink_ : colour::quiet;
+  const bool main = look_ == Look::Main && active;
+  const wxColour ink = !active ? colour::quiet : main ? *wxWHITE : ink_;
   const double radius = look_ == Look::Round ? size.y / 2.0 - 1 : FromDIP(4);
-  gc.SetPen(gc.CreatePen(wxGraphicsPenInfo(HasFocus() ? colour::accent : colour::line, HasFocus() ? FromDIP(2) : 1)));
-  if (look_ == Look::Menu) gc.SetBrush(active && (hover_ || HasFocus()) ? *wxWHITE : wxColour(238, 236, 230));
+  gc.SetPen(gc.CreatePen(wxGraphicsPenInfo(HasFocus() ? main ? colour::navy : colour::accent : colour::line, HasFocus() ? FromDIP(2) : 1)));
+  if (main) gc.SetBrush(hover_ ? colour::accent.ChangeLightness(down_ ? 85 : 115) : colour::accent);
+  else if (look_ == Look::Menu) gc.SetBrush(active && (hover_ || HasFocus()) ? *wxWHITE : wxColour(238, 236, 230));
   else gc.SetBrush(on_ ? colour::accentLight : active && hover_ ? (down_ ? colour::accentLight : wxColour(255, 253, 244)) : colour::button);
   // Menus lie on a picture, which would not show through round corners.
   if (look_ == Look::Menu) gc.DrawRectangle(0, 0, size.x - 1, size.y - 1);
@@ -201,11 +203,11 @@ wxSize Toggle::DoGetBestClientSize() const {
   wxClientDC dc(const_cast<Toggle*>(this));
   dc.SetFont(GetFont());
   const auto text = dc.GetMultiLineTextExtent(label_);
-  return {text.x + FromDIP(26), std::max(text.y, FromDIP(18)) + FromDIP(4)};
+  return {text.x + FromDIP(30), std::max(text.y + FromDIP(4), FromDIP(28))};
 }
 
 void Toggle::draw(wxDC& dc, wxGraphicsContext& gc) {
-  const double side = FromDIP(15), y = FromDIP(3);
+  const double side = FromDIP(18), y = (GetClientSize().y - side) / 2;
   gc.SetPen(gc.CreatePen(wxGraphicsPenInfo(HasFocus() || hover_ ? colour::accent : colour::quiet, HasFocus() ? FromDIP(2) : 1)));
   gc.SetBrush(on_ ? colour::accent : colour::field);
   if (radio_) {
@@ -228,10 +230,12 @@ void Toggle::draw(wxDC& dc, wxGraphicsContext& gc) {
     }
   }
   gc.Flush();
-  dc.DrawLabel(label_, wxRect(FromDIP(23), FromDIP(2), GetClientSize().x, GetClientSize().y));
+  dc.DrawLabel(label_, wxRect(FromDIP(26), 0, GetClientSize().x, GetClientSize().y), wxALIGN_CENTRE_VERTICAL);
 }
 
 // --- Slider ---
+
+static constexpr int kSliderMargin = 13;  // room for half of the handle
 
 Slider::Slider(wxWindow* parent, int low, int high, int value, std::function<void()> changed, int step)
     : Control(parent, true), low_(low), high_(high), value_(value), step_(step), changed_(std::move(changed)) {
@@ -272,7 +276,7 @@ void Slider::choose(int value) {
 }
 
 void Slider::follow(int x) {
-  const double margin = FromDIP(8), track = std::max(1.0, GetClientSize().x - 2 * margin);
+  const double margin = FromDIP(kSliderMargin), track = std::max(1.0, GetClientSize().x - 2 * margin);
   const double t = std::clamp((x - margin) / track, 0.0, 1.0);
   const int steps = static_cast<int>(std::lround(t * (high_ - low_) / step_));
   choose(t >= 1 ? high_ : low_ + steps * step_);
@@ -280,7 +284,7 @@ void Slider::follow(int x) {
 
 void Slider::draw(wxDC&, wxGraphicsContext& gc) {
   const auto size = GetClientSize();
-  const double margin = FromDIP(8), track = size.x - 2 * margin, y = size.y / 2.0, thick = FromDIP(5);
+  const double margin = FromDIP(kSliderMargin), track = size.x - 2 * margin, y = size.y / 2.0, thick = FromDIP(6);
   const double at = margin + (high_ > low_ ? track * (value_ - low_) / (high_ - low_) : 0);
   const bool active = IsEnabled() && high_ > low_;
   gc.SetPen(colour::line);
@@ -293,7 +297,7 @@ void Slider::draw(wxDC&, wxGraphicsContext& gc) {
   }
   gc.SetPen(gc.CreatePen(wxGraphicsPenInfo(active ? colour::accent : colour::line, HasFocus() ? FromDIP(3) : FromDIP(1.5))));
   gc.SetBrush(active ? (hover_ ? colour::accentLight : *wxWHITE) : colour::button);
-  const double r = FromDIP(7);
+  const double r = FromDIP(11);
   gc.DrawEllipse(at - r, y - r, 2 * r, 2 * r);
 }
 
@@ -335,7 +339,7 @@ void Tabs::select(int index) {
   if (chosen_) chosen_(index);
 }
 
-wxSize Tabs::DoGetBestClientSize() const { return {ends_.empty() ? 0 : ends_.back() + 1, FromDIP(34)}; }
+wxSize Tabs::DoGetBestClientSize() const { return {ends_.empty() ? 0 : ends_.back() + 1, FromDIP(42)}; }
 
 void Tabs::draw(wxDC& dc, wxGraphicsContext& gc) {
   const int height = GetClientSize().y;

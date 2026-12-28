@@ -56,7 +56,16 @@ MainFrame::MainFrame() : settings(dataPath("settings.txt")), hall(dataPath("hall
   Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent& e) {
     if (e.GetKeyCode() == WXK_F1) showHelp(helpTopic);
     else if (e.GetKeyCode() == 'S' && e.CmdDown() && session && !isNetworkGame() && session->current != 0) saveGame();
-    else e.Skip();
+    else if ((e.GetKeyCode() == WXK_RETURN || e.GetKeyCode() == WXK_NUMPAD_ENTER) && e.CmdDown() && session) {
+      // A key held down must not run through several years.
+      const auto now = wxGetUTCTimeMillis();
+      const bool again = now - lastTurnKey_ < 700;
+      lastTurnKey_ = now;
+      if (auto* game = dynamic_cast<GamePage*>(page_); game != nullptr && !again && !isModal())
+        CallAfter([this, game] { if (page_ == game) game->next(); });
+    } else if (auto* game = dynamic_cast<GamePage*>(page_); game != nullptr && e.CmdDown() && e.GetKeyCode() >= '1' && e.GetKeyCode() <= '9') {
+      game->go(e.GetKeyCode() - '1');
+    } else e.Skip();
   });
   // News from the server waits while something is open that would not survive a new page: a
   // dialog, a menu or a slider being moved. The connection itself does not depend on this.
@@ -131,6 +140,14 @@ void MainFrame::showBack() {
 
 void MainFrame::showOptions() { showPage(new OptionsPage(*this, [this] { showBack(); })); }
 
+void MainFrame::showGameOptions() {
+  const auto before = Texts::get().language();
+  GameOptionsDialog(*this).ShowModal();
+  settings.write();
+  applySettings();
+  if (before != Texts::get().language()) showBack();
+}
+
 void MainFrame::showGraphs() {
   if (session) GraphDialog(this, session->state).ShowModal();
 }
@@ -140,6 +157,7 @@ void MainFrame::showGameOver() { showPage(new GameOverPage(*this)); }
 
 void MainFrame::startGame(GameState state) {
   session = std::make_shared<Session>(std::move(state));
+  turnMark = {};
   autosave();
   showTurn();
 }
@@ -222,6 +240,7 @@ void MainFrame::loadGame() {
 void MainFrame::loadFrom(const std::string& path) {
   try {
     session = std::make_shared<Session>(Session::loadFile(path));
+    turnMark = {};
   } catch (const std::exception& e) {
     return tell(this, tr("error.load", e.what()));
   }

@@ -93,93 +93,83 @@ HallPage::HallPage(MainFrame& frame, int place) : Page(&frame) {
 
 // --- Options ---
 
-OptionsPage::OptionsPage(MainFrame& frame, std::function<void()> back) : Page(&frame), frame_(frame) {
-  auto* all = new wxBoxSizer(wxVERTICAL);
+namespace {
+
+// During a game only what can be changed at any time without surprise.
+void addOptions(Card* card, MainFrame& frame, bool all, std::function<void()> languageChosen) {
   auto& settings = frame.settings;
-  const auto choice = [&](wxWindow* parent, wxSizer* sizer, const char* title, const wxArrayString& names, int selected, std::function<void(int)> chosen) {
-    auto* row = new wxBoxSizer(wxHORIZONTAL);
-    row->Add(new Label(parent, tr(title), 1.0, true), 0, wxALIGN_CENTRE_VERTICAL | wxRIGHT, FromDIP(8));
-    auto* box = new wxChoice(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, names);
-    box->SetSelection(selected);
-    box->Bind(wxEVT_CHOICE, [chosen](wxCommandEvent& e) { chosen(e.GetSelection()); });
-    row->Add(box, 0, wxALIGN_CENTRE_VERTICAL);
-    sizer->Add(row, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
-  };
-  const auto toggle = [&](Card* card, const char* key, bool standard) {
+  const auto toggle = [&](const char* key, bool standard) {
     auto* box = new Toggle(card, tr(std::string("option.") + key), settings.flag(key, standard));
-    box->onChange([this, box, key] { frame_.settings.set(key, box->on()); });
-    card->body()->Add(box, 0, wxEXPAND | wxBOTTOM, FromDIP(2));
-    if (const auto text = std::string("option.") + key + ".text"; Texts::get().has(text)) {
-      auto* note = new Label(card, tr(text), 0.95);
-      note->set(tr(text), colour::quiet);
-      note->wrap();
-      note->SetMinSize(FromDIP(wxSize(-1, std::string(key) == "die_after_move" ? 74 : 38)));
-      card->body()->Add(note, 0, wxEXPAND | wxLEFT | wxBOTTOM, FromDIP(8));
-    }
+    box->onChange([&frame, box, key] { frame.settings.set(key, box->on()); });
+    card->body()->Add(box, 0, wxEXPAND | wxBOTTOM, card->FromDIP(2));
+  };
+  const auto note = [&](const std::string& text) {
+    auto* label = new Label(card, "", 0.95);
+    label->set(text, colour::quiet);
+    label->wrap();
+    label->SetMinSize(card->FromDIP(wxSize(-1, 40)));
+    card->body()->Add(label, 0, wxEXPAND | wxLEFT | wxBOTTOM, card->FromDIP(8));
   };
 
-  auto* general = new Card(this, tr("options.program"));
+  auto* row = new wxBoxSizer(wxHORIZONTAL);
+  row->Add(new Label(card, tr("option.language"), 1.0, true), 0, wxALIGN_CENTRE_VERTICAL | wxRIGHT, card->FromDIP(8));
   wxArrayString languages;
   int current = 0;
   for (const auto& code : Texts::languages()) {
     if (code == Texts::get().language()) current = static_cast<int>(languages.size());
     languages.push_back(w(Texts::all(code).at("language")));
   }
-  choice(general, general->body(), "option.language", languages, current, [this](int i) {
-    frame_.settings.set("language", Texts::languages()[static_cast<std::size_t>(i)]);
+  auto* choice = new wxChoice(card, wxID_ANY, wxDefaultPosition, wxDefaultSize, languages);
+  choice->SetSelection(current);
+  choice->Bind(wxEVT_CHOICE, [&frame, languageChosen](wxCommandEvent& e) {
+    frame.settings.set("language", Texts::languages()[static_cast<std::size_t>(e.GetSelection())]);
+    if (languageChosen) languageChosen();
+  });
+  row->Add(choice, 0, wxALIGN_CENTRE_VERTICAL);
+  card->body()->Add(row, 0, wxEXPAND | wxBOTTOM, card->FromDIP(6));
+  toggle("hints", true);
+  if (all) {
+    toggle("remember_tab", false);
+    toggle("skip_ready", true);
+    toggle("save_on_exit", false);
+  }
+  if (Music::available()) {
+    auto* music = new wxBoxSizer(wxHORIZONTAL);
+    auto* on = new Toggle(card, tr("option.music"), settings.flag("music", true));
+    music->Add(on, 0, wxALIGN_CENTRE_VERTICAL | wxRIGHT, card->FromDIP(16));
+    music->Add(new Label(card, tr("option.volume")), 0, wxALIGN_CENTRE_VERTICAL | wxRIGHT, card->FromDIP(8));
+    auto* volume = new Slider(card, 0, 100, std::clamp(settings.number("music_volume", 50), 0, 100), {});
+    volume->SetMinSize(card->FromDIP(wxSize(200, 30)));
+    volume->Enable(on->on());
+    music->Add(volume, 0, wxALIGN_CENTRE_VERTICAL);
+    on->onChange([&frame, on, volume] {
+      frame.settings.set("music", on->on());
+      volume->Enable(on->on());
+      frame.applyMusic();
+    });
+    volume->onChange([&frame, volume] {
+      frame.settings.set("music_volume", volume->value());
+      frame.applyMusic();
+    });
+    card->body()->Add(music, 0, wxEXPAND | wxTOP | wxBOTTOM, card->FromDIP(4));
+    if (all) note(tr("option.music.text", MainFrame::dataPath("music")));
+  }
+  if (all) {
+    card->body()->Add(new Label(card, tr("option.ai"), 1.0, true), 0, wxEXPAND | wxBOTTOM, card->FromDIP(4));
+    note(tr("option.ai.text", MainFrame::dataPath("scripts")));
+  }
+}
+
+}  // namespace
+
+OptionsPage::OptionsPage(MainFrame& frame, std::function<void()> back) : Page(&frame), frame_(frame) {
+  auto* all = new wxBoxSizer(wxVERTICAL);
+  auto* card = new Card(this, tr("start.options"));
+  addOptions(card, frame, true, [this] {
     frame_.applySettings();
     frame_.CallAfter([frame = &frame_] { frame->showOptions(); });
   });
-  toggle(general, "hints", true);
-  toggle(general, "remember_tab", false);
-  toggle(general, "skip_ready", true);
-  toggle(general, "save_on_exit", false);
-  if (Music::available()) {
-    auto* row = new wxBoxSizer(wxHORIZONTAL);
-    auto* on = new Toggle(general, tr("option.music"), settings.flag("music", true));
-    row->Add(on, 0, wxALIGN_CENTRE_VERTICAL | wxRIGHT, FromDIP(16));
-    row->Add(new Label(general, tr("option.volume")), 0, wxALIGN_CENTRE_VERTICAL | wxRIGHT, FromDIP(8));
-    auto* volume = new Slider(general, 0, 100, std::clamp(settings.number("music_volume", 50), 0, 100), {});
-    volume->SetMinSize(FromDIP(wxSize(200, 24)));
-    volume->Enable(on->on());
-    row->Add(volume, 0, wxALIGN_CENTRE_VERTICAL);
-    on->onChange([this, on, volume] {
-      frame_.settings.set("music", on->on());
-      volume->Enable(on->on());
-      frame_.applyMusic();
-    });
-    volume->onChange([this, volume] {
-      frame_.settings.set("music_volume", volume->value());
-      frame_.applyMusic();
-    });
-    general->body()->Add(row, 0, wxEXPAND | wxTOP, FromDIP(4));
-    auto* own = new Label(general, "", 0.95);
-    own->set(tr("option.music.text", MainFrame::dataPath("music")), colour::quiet);
-    own->wrap();
-    own->SetMinSize(FromDIP(wxSize(-1, 38)));
-    general->body()->Add(own, 0, wxEXPAND | wxLEFT, FromDIP(8));
-  }
-  all->Add(general, 0, wxEXPAND | wxALL, FromDIP(12));
-
-  auto* rules = new Card(this, tr("options.rules"));
-  wxArrayString scripts;
-  std::vector<std::string> names;
-  current = 0;
-  for (const auto& name : frame.library.names()) {
-    if (name == "example") continue;  // only shows how to write one
-    if (name == frame.computerScript()) current = static_cast<int>(names.size());
-    names.push_back(name);
-    scripts.push_back(w(scriptTitle(name)));
-  }
-  choice(rules, rules->body(), "option.ai", scripts, current, [this, names](int i) { frame_.settings.set("ai", names[static_cast<std::size_t>(i)]); });
-  auto* folder = new Label(rules, "", 0.95);
-  folder->set(tr("option.ai.text", MainFrame::dataPath("scripts")), colour::quiet);
-  folder->wrap();
-  folder->SetMinSize(FromDIP(wxSize(-1, 38)));
-  rules->body()->Add(folder, 0, wxEXPAND | wxLEFT | wxBOTTOM, FromDIP(8));
-  toggle(rules, "die_after_move", true);
-  toggle(rules, "population_to_winner", false);
-  all->Add(rules, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
+  all->Add(card, 0, wxEXPAND | wxALL, FromDIP(12));
   all->AddStretchSpacer();
   all->Add(new Button(this, tr("back"), Icon::Back, [this, back] {
     frame_.applySettings();
@@ -187,6 +177,20 @@ OptionsPage::OptionsPage(MainFrame& frame, std::function<void()> back) : Page(&f
     back();
   }), 0, wxLEFT | wxBOTTOM, FromDIP(12));
   SetSizer(all);
+}
+
+GameOptionsDialog::GameOptionsDialog(MainFrame& frame) : wxDialog(&frame, wxID_ANY, w(tr("start.options"))) {
+  auto* page = fillDialog(this, wxSize(480, 260));
+  auto* all = new wxBoxSizer(wxVERTICAL);
+  auto* card = new Card(page, tr("start.options"));
+  addOptions(card, frame, false, {});
+  all->Add(card, 1, wxEXPAND | wxALL, FromDIP(12));
+  all->Add(new Button(page, tr("close"), Icon::None, [this] { EndModal(wxID_OK); }), 0, wxALIGN_RIGHT | wxRIGHT | wxBOTTOM, FromDIP(12));
+  page->SetSizer(all);
+  SetMinClientSize(FromDIP(wxSize(480, 230)));
+  SetClientSize(FromDIP(wxSize(480, 230)));
+  CentreOnParent();
+  Layout();
 }
 
 // --- End of a game ---

@@ -43,12 +43,14 @@ private:
 
 class Button : public Control {
 public:
-  enum class Look { Normal, Menu, Small, Round, Tall };  // Tall has the icon above the text
+  // Main is the one thing to do next on a page. Small is as high as the others, but narrower. Tall has the icon above the text.
+  enum class Look { Normal, Menu, Small, Round, Tall, Main };
   int iconSize() const;
   Button(wxWindow* parent, const std::string& label, Icon icon, std::function<void()> action, Look look = Look::Normal);
   void setLabel(const std::string& label);
   void setInk(const wxColour& ink) { ink_ = ink; Refresh(); }
   void setPressed(bool on) { on_ = on; Refresh(); }
+  void setMain(bool on) { if (look_ != (on ? Look::Main : Look::Normal)) look_ = on ? Look::Main : Look::Normal, Refresh(); }
 
 private:
   void draw(wxDC& dc, wxGraphicsContext& gc) override;
@@ -89,7 +91,7 @@ public:
 
 private:
   void draw(wxDC& dc, wxGraphicsContext& gc) override;
-  wxSize DoGetBestClientSize() const override { return FromDIP(wxSize(120, 24)); }
+  wxSize DoGetBestClientSize() const override { return FromDIP(wxSize(120, 30)); }
   void choose(int value);
   void follow(int x);
   int low_, high_, value_, step_;

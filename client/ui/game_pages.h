@@ -29,13 +29,16 @@ public:
   Session& session() const { return *frame_.session; }
   void refresh();  // after an order
   void go(int tab) { tabs_->select(tab); }
+  void next() { if (next_->IsEnabled()) finish(); }
   void changed(NetworkClient::Change change) override;
   bool isWriting() const;  // to the other players
   void write();
 
 private:
   void finish();
+  bool canPass() const;
   void pass();
+  void menu();
   void showTime();
   void showTurn();  // of a network game: who may do what
   MainFrame& frame_;
@@ -43,10 +46,9 @@ private:
   std::vector<TabPage*> pages_;
   std::vector<std::string> topics_;
   Company* company_ = nullptr;
-  Button *next_, *pass_;
+  Button *next_, *menu_;
   Label *year_, *country_, *ruler_, *money_, *levels_, *time_;
   wxTimer timer_;
-  long started_;
 };
 
 TabPage* makeInformationTab(wxWindow* parent, GamePage& game);

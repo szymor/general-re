@@ -29,10 +29,13 @@ public:
   void showGame();
   void showHall(int place = -1);
   void showOptions();
+  void showGameOptions();  // during a game: only what concerns the program
   void showGraphs();
   void showHelp(const std::string& topic = "start");
   std::string helpTopic = "start";  // for F1, set by the page shown
   void showGameOver();
+  // The clock and the page of a turn survive a new game page, for example after a change of language.
+  struct TurnMark { int year = 0, country = 0; long started = 0; int tab = 0; } turnMark;
 
   void endTurn();
   bool saveGame();  // asks for a file
@@ -73,6 +76,7 @@ private:
   void showBack();  // the game if one is running, or the start page
   wxWindow* page_ = nullptr;
   wxTimer networkTimer_;
+  wxLongLong lastTurnKey_ = 0;
   bool focusLater_ = false;
 };
 

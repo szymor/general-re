@@ -1,5 +1,6 @@
 #include "client/ui/game_pages.h"
 
+#include <wx/menu.h>
 #include <wx/numdlg.h>
 
 #include <algorithm>
@@ -63,7 +64,10 @@ void NumberField::set(int value) {
 
 wxWindow* makeGamePage(MainFrame& frame) { return new GamePage(frame); }
 
-GamePage::GamePage(MainFrame& frame) : Page(&frame), frame_(frame), timer_(this), started_(wxGetUTCTime()) {
+GamePage::GamePage(MainFrame& frame) : Page(&frame), frame_(frame), timer_(this) {
+  auto& mark = frame.turnMark;
+  const bool sameTurn = mark.started != 0 && mark.year == session().state.year && mark.country == session().current;
+  if (!sameTurn) mark = {session().state.year, session().current, wxGetUTCTime(), 0};
   auto* all = new wxBoxSizer(wxVERTICAL);
   auto* book = new wxBoxSizer(wxVERTICAL);
   const bool network = frame.isNetworkGame();
@@ -85,28 +89,23 @@ GamePage::GamePage(MainFrame& frame) : Page(&frame), frame_(frame), timer_(this)
   }
   if (network) tab("players", makePlayersTab(this, *this, company_));
   auto* top = new wxBoxSizer(wxHORIZONTAL);
+  menu_ = new Button(this, tr("game.menu"), Icon::Options, [this] { menu(); });
+  top->Add(menu_, 0, wxALIGN_CENTRE_VERTICAL | wxRIGHT, FromDIP(12));
   tabs_ = new Tabs(this, names, [this](int index) {
     for (std::size_t i = 0; i < pages_.size(); ++i) pages_[i]->Show(static_cast<int>(i) == index);
     pages_[static_cast<std::size_t>(index)]->refresh();
     frame_.settings.set("tab", index);
+    frame_.turnMark.tab = index;
     frame_.helpTopic = topics_[static_cast<std::size_t>(index)] == "players" ? "network" : topics_[static_cast<std::size_t>(index)];
     Layout();
   });
   top->Add(tabs_, 0, wxALIGN_BOTTOM);
   top->AddStretchSpacer();
-  const auto button = [&](const char* key, const char* tip, Icon icon, std::function<void()> action, const wxColour& ink) {
-    auto* b = new Button(this, tr(key), icon, std::move(action));
-    b->setInk(ink);
-    b->SetToolTip(w(tr(tip)));
-    top->Add(b, 0, wxLEFT | wxALIGN_CENTRE_VERTICAL, FromDIP(6));
-    return b;
-  };
-  next_ = button("game.next", "game.next.tip", Icon::Next, [this] { finish(); }, colour::good);
-  pass_ = button("game.pass", "game.pass.tip", Icon::Computer, [this] { pass(); }, colour::ink);
-  button("help", "game.help.tip", Icon::Help, [this] {
-    frame_.showHelp(frame_.helpTopic);
-  }, colour::accent);
-  button("exit", "game.exit.tip", Icon::Exit, [this] { frame_.leaveGame(); }, colour::bad);
+  next_ = new Button(this, tr("game.next"), Icon::None, [this] { finish(); }, Button::Look::Main);
+  next_->SetFont(font(this, 1.2, true));
+  next_->SetMinSize(FromDIP(wxSize(150, 42)));
+  next_->SetToolTip(w(tr("game.next.tip")));
+  top->Add(next_, 0, wxALIGN_CENTRE_VERTICAL);
   all->Add(top, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(8));
   all->Add(book, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(8));
 
@@ -135,7 +134,7 @@ GamePage::GamePage(MainFrame& frame) : Page(&frame), frame_(frame), timer_(this)
   showTime();
   refresh();
   if (network) showTurn();
-  tabs_->select(frame.settings.flag("remember_tab", false) ? frame.settings.number("tab", 0) : 0);
+  tabs_->select(sameTurn ? mark.tab : frame.settings.flag("remember_tab", false) ? frame.settings.number("tab", 0) : 0);
 }
 
 void GamePage::showTime() {
@@ -146,7 +145,7 @@ void GamePage::showTime() {
     if (client.turn.paused) return time_->set(tr("net.paused"), colour::accent);
     if (client.turn.limited) return time_->set(clockText(client.secondsLeft()), client.secondsLeft() < 30 ? colour::bad : colour::ink);
   }
-  time_->set(clockText(static_cast<int>(wxGetUTCTime() - started_)));
+  time_->set(clockText(static_cast<int>(wxGetUTCTime() - frame_.turnMark.started)));
 }
 
 void GamePage::showTurn() {
@@ -154,7 +153,6 @@ void GamePage::showTurn() {
   const bool alive = session().state.country(session().current).alive, finished = client.hasFinished();
   next_->setLabel(tr(finished ? "net.take.back" : "game.next"));
   next_->Enable(alive && !client.isLost() && !client.turn.processing);
-  pass_->Enable(alive && !client.isLost() && !client.turn.processing && !finished);
   // Orders are over until the turn is taken back.
   for (std::size_t i = 1; i + 1 < pages_.size(); ++i) pages_[i]->Enable(!finished && !client.turn.processing);
   company_->refreshPlayers();
@@ -201,6 +199,35 @@ void GamePage::finish() {
   if (c.sown == 0 && sowable(c) > 0 && !ask(this, tr("ask.sow"))) return go(1);
   if (const auto warning = wageWarning(s, session().current); !warning.empty() && !ask(this, warning + "\n\n" + tr("ask.wages"))) return go(1);
   frame_.endTurn();
+}
+
+bool GamePage::canPass() const {
+  if (!frame_.isNetworkGame()) return true;
+  return next_->IsEnabled() && !frame_.network->hasFinished();
+}
+
+void GamePage::menu() {
+  enum { Pass = 1, Save, Help, Options, Leave };
+  wxMenu menu;
+  menu.Append(Pass, w(tr("game.pass")))->Enable(canPass());
+  menu.AppendSeparator();
+  if (!frame_.isNetworkGame()) menu.Append(Save, w(tr("game.save") + "\tCtrl+S"));
+  menu.Append(Options, w(tr("start.options")));
+  menu.Append(Help, w(tr("help") + "\tF1"));
+  menu.AppendSeparator();
+  menu.Append(Leave, w(tr("game.exit.tip")));
+  const int choice = [&] {
+    const ModalScope open;
+    return GetPopupMenuSelectionFromUser(menu, menu_->GetPosition() + wxPoint(0, menu_->GetSize().y));
+  }();
+  switch (choice) {
+    case Pass: return pass();
+    case Save: frame_.saveGame(); return;
+    case Options: return frame_.showGameOptions();
+    case Help: return frame_.showHelp(frame_.helpTopic);
+    case Leave: return frame_.leaveGame();
+    default: return;
+  }
 }
 
 void GamePage::pass() {
@@ -260,12 +287,7 @@ public:
     report_ = new TextView(report);
     report->body()->Add(report_, 1, wxEXPAND);
     bottom->Add(report, 1, wxEXPAND);
-    all->Add(bottom, 3, wxEXPAND | wxBOTTOM, FromDIP(kGap));
-
-    auto* buttons = new wxBoxSizer(wxHORIZONTAL);
-    buttons->Add(new Button(this, tr("start.options"), Icon::Options, [this] { game_.frame().showOptions(); }), 0, wxRIGHT, FromDIP(kGap));
-    if (!game_.frame().isNetworkGame()) buttons->Add(new Button(this, tr("game.save"), Icon::Save, [this] { game_.frame().saveGame(); }), 0);
-    all->Add(buttons, 0);
+    all->Add(bottom, 3, wxEXPAND);
     SetSizer(all);
 
     const auto& session = game_.session();
@@ -487,8 +509,14 @@ public:
       p.meter = new Meter(p.card, kInks[k]);
       row->Add(p.meter, 0, wxEXPAND | wxRIGHT, FromDIP(8));
       auto* column = new wxBoxSizer(wxVERTICAL);
-      for (auto** label : {&p.level, &p.value, &p.needed, &p.discovery}) {
-        *label = new Label(p.card, "", 1.0, label == &p.level);
+      auto* first = new wxBoxSizer(wxHORIZONTAL);
+      p.level = new Label(p.card, "", 1.0, true);
+      p.discovery = new Label(p.card, "", 1.0, false, Label::Align::Right);
+      first->Add(p.level, 1);
+      first->Add(p.discovery, 1);
+      column->Add(first, 0, wxEXPAND | wxBOTTOM, FromDIP(2));
+      for (auto** label : {&p.value, &p.needed}) {
+        *label = new Label(p.card, "");
         column->Add(*label, 0, wxEXPAND | wxBOTTOM, FromDIP(2));
       }
       column->AddStretchSpacer();

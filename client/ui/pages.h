@@ -99,6 +99,12 @@ private:
   MainFrame& frame_;
 };
 
+// What may be changed while a game is running.
+class GameOptionsDialog : public wxDialog {
+public:
+  explicit GameOptionsDialog(MainFrame& frame);
+};
+
 class GameOverPage : public Page {
 public:
   explicit GameOverPage(MainFrame& frame);

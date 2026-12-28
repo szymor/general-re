@@ -39,10 +39,11 @@ StartPage::StartPage(MainFrame& frame) : Page(&frame) {
     auto* button = new Button(this, tr(key), icon, std::move(action), Button::Look::Menu);
     menu->Add(button, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
   };
-  entry("start.network", Icon::Globe, [&frame] { frame.showConnect(); });
+  // The first entry has the focus, so that Enter goes on with the last game.
   if (frame.canContinue()) entry("start.continue", Icon::Next, [&frame] { frame.continueGame(); });
   entry("start.new", Icon::New, [&frame] { frame.showNewGame(); });
   entry("start.load", Icon::Folder, [&frame] { frame.loadGame(); });
+  entry("start.network", Icon::Globe, [&frame] { frame.showConnect(); });
   entry("start.hall", Icon::Table, [&frame] { frame.showHall(); });
   entry("start.options", Icon::Options, [&frame] { frame.showOptions(); });
   entry("start.help", Icon::Help, [&frame] { frame.showHelp(); });
@@ -153,7 +154,7 @@ NewGamePage::NewGamePage(MainFrame& frame) : Page(&frame), frame_(frame) {
   levelText_ = new Label(level, "", 0.95);
   levelText_->wrap();
   level->body()->Add(levelText_, 1, wxEXPAND | wxTOP, FromDIP(4));
-  level->SetMinSize(FromDIP(wxSize(320, 205)));
+  level->SetMinSize(FromDIP(wxSize(340, 215)));
   left->Add(level, 0, wxEXPAND | wxBOTTOM, FromDIP(kGap));
 
   auto* world = new Card(this, tr("new.world"));
@@ -170,11 +171,30 @@ NewGamePage::NewGamePage(MainFrame& frame) : Page(&frame), frame_(frame) {
   world->body()->Add(difficulty_, 0, wxEXPAND | wxTOP, FromDIP(4));
   left->Add(world, 0, wxEXPAND | wxBOTTOM, FromDIP(kGap));
 
-  auto* advice = new Card(this, tr("new.advice.title"));
-  auto* text = new Label(advice, tr("new.advice"));
-  text->wrap();
-  advice->body()->Add(text, 1, wxEXPAND);
-  left->Add(advice, 1, wxEXPAND);
+  auto* rules = new Card(this, tr("new.rules"));
+  rules->body()->Add(new Label(rules, tr("option.ai"), 1.0, true), 0, wxEXPAND);
+  wxArrayString titles;
+  std::vector<std::string> scripts;
+  int chosen = 0;
+  for (const auto& name : frame.library.names()) {
+    if (name == "example") continue;  // only shows how to write one
+    if (name == frame.computerScript()) chosen = static_cast<int>(scripts.size());
+    scripts.push_back(name);
+    titles.push_back(w(scriptTitle(name)));
+  }
+  auto* players = new wxChoice(rules, wxID_ANY, wxDefaultPosition, wxDefaultSize, titles);
+  players->SetSelection(chosen);
+  players->Bind(wxEVT_CHOICE, [this, scripts](wxCommandEvent& e) { frame_.settings.set("ai", scripts[static_cast<std::size_t>(e.GetSelection())]); });
+  rules->body()->Add(players, 0, wxEXPAND | wxTOP | wxBOTTOM, FromDIP(4));
+  const auto rule = [&](const std::string& key, bool standard) {
+    auto* box = new Toggle(rules, tr("rule." + key), frame.settings.flag(key, standard));
+    box->onChange([this, box, key] { frame_.settings.set(key, box->on()); });
+    box->SetToolTip(w(tr("option." + key + ".text")));
+    rules->body()->Add(box, 0, wxEXPAND);
+  };
+  rule("die_after_move", true);
+  rule("population_to_winner", false);
+  left->Add(rules, 1, wxEXPAND);
 
   auto* right = new wxBoxSizer(wxVERTICAL);
   map_ = new MapView(this);
