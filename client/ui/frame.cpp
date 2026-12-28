@@ -27,6 +27,18 @@ std::string MainFrame::dataPath(const std::string& name) {
 MainFrame::MainFrame() : settings(dataPath("settings.txt")), hall(dataPath("hall-of-fame.txt")), music(musicFiles(musicFolders())) {
   SetBackgroundStyle(wxBG_STYLE_PAINT);
   Create(nullptr, wxID_ANY, "");
+  // On macOS the icon belongs to the program's folder, not to its windows.
+#ifndef __WXMAC__
+  if (const auto picture = embeddedPicture("appicon"); picture.IsOk()) {
+    wxIconBundle icons;
+    for (int size : {16, 24, 32, 48, 64, 128, 256}) {
+      wxIcon icon;
+      icon.CopyFromBitmap(wxBitmap(size == picture.GetWidth() ? picture : picture.Scale(size, size, wxIMAGE_QUALITY_HIGH)));
+      icons.AddIcon(icon);
+    }
+    SetIcons(icons);
+  }
+#endif
   try {
     if (const auto scripts = w(dataPath("scripts")); wxFileName::DirExists(scripts)) library.addFolder(u(scripts));
   } catch (const std::exception& e) {

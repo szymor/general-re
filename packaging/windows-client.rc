@@ -1,3 +1,5 @@
+// Windows shows the first icon by name, so it must come before those of wxWidgets.
+appicon ICON "../assets/icons/app/appicon.ico"
 // The game's own manifest replaces the one of wxWidgets.
 #define wxUSE_NO_MANIFEST 1
 #include "wx/msw/wx.rc"

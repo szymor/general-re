@@ -94,7 +94,8 @@ Each stage ends with something you can check. **Gate** means I stop for your app
 - Build and test on all three systems, then package the client for each and the server for Linux.
 - CI must pass a check that every file in `assets/` is listed in `ASSETS.md`.
 - **Done** on 2026-12-28: `.github/workflows/build.yml` builds, tests, packages and starts the game on Linux (Debian 12), Windows Server 2025 and macOS 15, for Apple and Intel processors. `packaging/` holds what the packages need. See [packages](packages.md).
-- Open: signing certificates, an icon for the program, a licence for our own code.
+- **Program icon:** a knight's helmet, chosen on 2026-12-28 from seven candidates, among them the original's icon.
+- Open: signing certificates, a licence for our own code.
 - Signing for Windows and macOS needs paid certificates; without them users see security warnings. Your decision then.
 
 ## 5. Network changes

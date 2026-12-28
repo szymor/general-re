@@ -44,6 +44,7 @@ foreach(icon next help computer exit save options back new folder table people g
     landscape territory door question flag bin chart tent helmet)
   list(APPEND PICTURES ${PROJECT_SOURCE_DIR}/assets/icons/icon_${icon}.png)
 endforeach()
+list(APPEND PICTURES ${PROJECT_SOURCE_DIR}/assets/icons/app/appicon.png)
 string(REPLACE ";" "," PICTURE_LIST "${PICTURES}")
 set(EMBEDDED_PICTURES ${CMAKE_CURRENT_BINARY_DIR}/embedded_pictures.cpp)
 add_custom_command(OUTPUT ${EMBEDDED_PICTURES}
@@ -56,9 +57,12 @@ add_executable(general WIN32 MACOSX_BUNDLE
   ${EMBEDDED_PICTURES})
 if(WIN32)
   target_sources(general PRIVATE ${PROJECT_SOURCE_DIR}/packaging/windows-client.rc)
+  set_source_files_properties(${PROJECT_SOURCE_DIR}/packaging/windows-client.rc PROPERTIES OBJECT_DEPENDS ${PROJECT_SOURCE_DIR}/assets/icons/app/appicon.ico)
 elseif(APPLE)
   set_target_properties(general PROPERTIES OUTPUT_NAME General MACOSX_BUNDLE_GUI_IDENTIFIER io.github.szymor.general
     MACOSX_BUNDLE_INFO_PLIST ${PROJECT_SOURCE_DIR}/packaging/Info.plist.in)
+  target_sources(general PRIVATE ${PROJECT_SOURCE_DIR}/assets/icons/app/appicon.icns)
+  set_source_files_properties(${PROJECT_SOURCE_DIR}/assets/icons/app/appicon.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 endif()
 if(MSVC)
   target_link_options(general PRIVATE /MANIFEST:NO)  # it is in the resources
