@@ -4,11 +4,12 @@ if(NOT GENERAL_DEPENDENCIES)
 endif()
 
 file(READ ${lua_source_SOURCE_DIR}/src/lua.h lua)
-string(REGEX MATCH "Copyright \\(C\\) 1994.*SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE\\." lua "${lua}")
+string(REGEX MATCH "\\* Copyright \\(C\\) 1994.*SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE\\." lua "${lua}")
 if(NOT lua)
   message(FATAL_ERROR "Lua's licence was not found in lua.h")
 endif()
 string(REGEX REPLACE "\n\\* ?" "\n" lua "${lua}")
+string(REGEX REPLACE "^\\* " "" lua "${lua}")
 file(WRITE ${PROJECT_BINARY_DIR}/licences/Lua.txt "${lua}\n")
 configure_file(${asio_source_SOURCE_DIR}/LICENSE_1_0.txt ${PROJECT_BINARY_DIR}/licences/Asio.txt COPYONLY)
 

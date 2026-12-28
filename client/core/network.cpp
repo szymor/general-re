@@ -214,7 +214,7 @@ void NetworkClient::process() {
         case Line::Event::What::Message:
           try {
             received(e.kind, e.text);
-          } catch (const net::WireError& problem) {
+          } catch (const net::WireError&) {
             leaveServer(Reason::Protocol);
           }
           break;

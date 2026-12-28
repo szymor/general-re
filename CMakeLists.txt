@@ -31,6 +31,7 @@ endif()
 
 add_library(general_warnings INTERFACE)
 if(MSVC)
+  target_compile_definitions(general_warnings INTERFACE _CRT_SECURE_NO_WARNINGS)  # the standard functions are meant
   target_compile_options(general_warnings INTERFACE /W4 /utf-8 $<$<BOOL:${GENERAL_WARNINGS_AS_ERRORS}>:/WX>)
 else()
   target_compile_options(general_warnings INTERFACE -Wall -Wextra -Wpedantic $<$<BOOL:${GENERAL_WARNINGS_AS_ERRORS}>:-Werror>)

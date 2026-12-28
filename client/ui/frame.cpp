@@ -1,5 +1,6 @@
 #include "client/ui/frame.h"
 
+#include <wx/display.h>
 #include <wx/filedlg.h>
 #include <wx/filename.h>
 #include <wx/stdpaths.h>
@@ -81,7 +82,15 @@ MainFrame::MainFrame() : settings(dataPath("settings.txt")), hall(dataPath("hall
   });
   applyMusic();
   showStart();
+  // Small screens: the title bar must stay within reach, between menus and task bars.
+  const int screen = wxDisplay::GetFromWindow(this);
+  const auto area = wxDisplay(screen == wxNOT_FOUND ? 0u : static_cast<unsigned>(screen)).GetClientArea();
+  auto size = GetSize();
+  size.DecTo(area.GetSize());
+  SetSize(size);
   Centre();
+  const auto place = GetPosition();
+  Move(std::max(place.x, area.x), std::max(place.y, area.y));
 }
 
 std::vector<std::string> MainFrame::musicFolders() {
