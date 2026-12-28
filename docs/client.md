@@ -42,5 +42,6 @@ Settings (with the keys of known servers and the place in a running network game
 | Saving to fixed places | Any file; an automatic save every year except in Expert games, continued from the start page |
 | Export as XML | Table as CSV, graph as PNG |
 | 3D graphs, scrolling help, *hide graphics* | Left out |
+| Generals have quite different default names in Russian (Василий, Станислав…) | The English list in both languages, translated (Suvorov / Суворов…), so that players with different languages mean the same general |
 | MIDI music, listed in `general.ini` | The same tracks as OGG recordings in the same order, with a volume; own OGG files go into the folder `music` beside the settings. Needs SDL3_mixer when building, otherwise the game is silent. The folder `music` must lie beside the program (in a macOS bundle: `Resources/music`), so packages must include it |
 | Game difficulty in % | Shown, but the formula is a guess (100 % at the largest settings, as in the original) |
