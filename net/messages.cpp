@@ -148,9 +148,9 @@ void transferView(A& a, V& v) {
     number(a, k.destroyed, 0, kMaxCountries);
     if constexpr (A::reading) k.area = static_cast<int>(s.map.cells[static_cast<std::size_t>(c)].size());
     if (c == me) continue;
-    auto& near = s.relation(me, c).neighbour;
-    flag(a, near);
-    if (!near) continue;
+    auto& neighbour = s.relation(me, c).neighbour;
+    flag(a, neighbour);
+    if (!neighbour) continue;
     number(a, k.peasants, 0, kHuge);
     number(a, s.relation(c, me).attitude, 0, 100);
   }

@@ -20,7 +20,12 @@ target_link_libraries(general_client_core PUBLIC general_ai general_engine gener
 if(NOT GENERAL_BUILD_CLIENT)
   return()
 endif()
-find_package(wxWidgets 3.2 COMPONENTS core base)
+if(GENERAL_DEPENDENCIES)
+  # Its own description accepts no other minor version than the one asked for.
+  find_package(wxWidgets 3.4 CONFIG COMPONENTS core base PATHS ${GENERAL_DEPENDENCIES} NO_DEFAULT_PATH)
+else()
+  find_package(wxWidgets 3.2 COMPONENTS core base)
+endif()
 if(NOT wxWidgets_FOUND)
   if(GENERAL_DEPENDENCIES)
     message(FATAL_ERROR "wxWidgets was not found in ${GENERAL_DEPENDENCIES}")

@@ -123,9 +123,9 @@ public:
       rows.push_back(std::move(row));
     };
     country(me(), true);
-    for (bool near : {true, false})
+    for (bool neighbours : {true, false})
       for (int c = 1; c <= s.countryCount; ++c)
-        if (c != me() && s.country(c).alive && s.relation(me(), c).neighbour == near) country(c, near);
+        if (c != me() && s.country(c).alive && s.relation(me(), c).neighbour == neighbours) country(c, neighbours);
     countries_->setRows(std::move(rows));
 
     slots_.clear();

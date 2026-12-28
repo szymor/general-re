@@ -206,12 +206,12 @@ private:
   void accept() {
     acceptor_.async_accept([this](std::error_code e, asio::ip::tcp::socket socket) {
       if (e) return;
-      auto near = std::make_shared<asio::ip::tcp::socket>(std::move(socket)), far = std::make_shared<asio::ip::tcp::socket>(io_);
-      far->connect({asio::ip::make_address("127.0.0.1"), target_}, e);
-      sockets_.push_back(near);
-      sockets_.push_back(far);
-      pass(near, far);
-      pass(far, near);
+      auto client = std::make_shared<asio::ip::tcp::socket>(std::move(socket)), service = std::make_shared<asio::ip::tcp::socket>(io_);
+      service->connect({asio::ip::make_address("127.0.0.1"), target_}, e);
+      sockets_.push_back(client);
+      sockets_.push_back(service);
+      pass(client, service);
+      pass(service, client);
       accept();
     });
   }
