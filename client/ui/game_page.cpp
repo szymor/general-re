@@ -435,19 +435,28 @@ public:
       return tr("economy.sow.note", static_cast<int>(static_cast<double>(n) * own().sciences[Agrarian].value + 1e-6), own().sown, std::max(own().sown, std::min(own().area, own().peasants)));
     });
     sowButton_ = sow_->action("economy.sow", order(OrderType::Sow));
-    trade_ = card([this, worth](int n) { return tr("economy.trade.note", worth(std::min(n, own().grain), 1), worth(std::min(n, affordableGrain(own())), 2)); });
+    trade_ = card([this, worth](int n) { 
+      const int sell = own().grain, buy = affordableGrain(own());
+      return tr("economy.trade.note", sell, worth(std::min(n, sell), 1), buy, worth(std::min(n, buy), 2));
+    });
     trade_->action("economy.sell", [this](int n) {
       // Seed grain sold by mistake cannot be bought back at the same price.
       if (own().sown == 0 && sowable(own()) > 0 && !ask(this, tr("ask.sell"))) return;
       give({OrderType::SellGrain, {n}});
     });
     trade_->action("economy.buy", order(OrderType::BuyGrain));
-    scientists_ = card([this](int) { return tr("economy.idle", own().idleScientists); });
+    scientists_ = card([this](int n) {
+      const int most = recruits(false);
+      return tr("economy.scientists.note", most, money(std::min(n, most) * kRecruitCost), own().idleScientists);
+    });
     scientists_->action("economy.hire", order(OrderType::RecruitScientists));
     scientists_->action("economy.dismiss", [this](int n) {
       if (ask(this, tr("ask.unscientists", n))) give({OrderType::DismissScientists, {n}});
     });
-    soldiers_ = card([this](int) { return tr("economy.home", soldiersAtHome(state(), me())); });
+    soldiers_ = card([this](int n) {
+      const int most = recruits(true);
+      return tr("economy.soldiers.note", most, money(std::min(n, most) * kRecruitCost), soldiersAtHome(state(), me()));
+    });
     soldiers_->action("economy.hire", order(OrderType::RecruitSoldiers));
     soldiers_->action("economy.dismiss", [this](int n) {
       if (ask(this, tr("ask.unsoldiers", n))) {
@@ -500,9 +509,9 @@ public:
     trade_->setMost({c.grain, affordableGrain(c)});
     trade_->setTitle(tr("economy.trade", wxString::Format("%.2f", static_cast<double>(c.sciences[Financial].value)).utf8_string(),
                         wxString::Format("%.2f", 2 * static_cast<double>(c.sciences[Financial].value)).utf8_string()));
-    scientists_->setMost({std::min({c.peasants, c.money / kRecruitCost, kMaxScientists - c.scientists}), c.idleScientists});
+    scientists_->setMost({recruits(false), c.idleScientists});
     scientists_->setTitle(tr("economy.scientists", c.scientists));
-    soldiers_->setMost({std::min({c.peasants, c.money / kRecruitCost, kMaxSoldiers - c.soldiers}), soldiersAtHome(state(), me())});
+    soldiers_->setMost({recruits(true), soldiersAtHome(state(), me())});
     soldiers_->setTitle(tr("economy.soldiers", c.soldiers));
     const auto people = [](int n) { return tr("unit.people", n); };
     const auto f = forecast(state(), me());
@@ -525,6 +534,12 @@ public:
   }
 
 private:
+  // How many peasants can be hired now.
+  int recruits(bool soldiers) const {
+    const auto& c = own();
+    return std::max(0, std::min({c.peasants, c.money / kRecruitCost, soldiers ? kMaxSoldiers - c.soldiers : kMaxScientists - c.scientists}));
+  }
+
   AmountCard *sow_, *trade_, *scientists_, *soldiers_;
   Button* sowButton_;
   Card* warning_;
