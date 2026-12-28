@@ -2,7 +2,6 @@
 language = Русский
 title = Генерал
 title.picture = title_ru
-version = Версия {0}
 yes = Да
 no = Нет
 max = МАКС
