@@ -53,6 +53,8 @@ MainFrame::MainFrame() : settings(dataPath("settings.txt")), hall(dataPath("hall
   }
   applySettings();
   SetMinClientSize(FromDIP(wxSize(980, 690)));
+  MapView::flat = settings.flag("map_flat", false);
+  MapView::onFlat = [this](bool flat) { settings.set("map_flat", flat); };
   SetClientSize(FromDIP(wxSize(settings.number("width", 1040), settings.number("height", 740))));
   Bind(wxEVT_SIZE, [this](wxSizeEvent& e) {
     if (page_ != nullptr) page_->SetSize(GetClientSize());

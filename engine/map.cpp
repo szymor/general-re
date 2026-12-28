@@ -2,23 +2,24 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 #include <numeric>
 
 namespace general {
 namespace {
 
-constexpr int kNoCell = -1;
-
-// Neighbouring cells in the original's order: left, up, down, right.
-std::array<int, 4> around(int cell, int width) {
-  const int x = cell % width, y = cell / width;
-  return {x > 0 ? cell - 1 : kNoCell, y > 0 ? cell - width : kNoCell, y < width - 1 ? cell + width : kNoCell,
-          x < width - 1 ? cell + 1 : kNoCell};
+// Distance in cells.
+double distanceBetween(const Map& map, int cell, int x, int y) {
+  const int w = map.width;
+  if (!map.round) return std::hypot(cell % w - x, cell / w - y);
+  const auto a = toGlobe((cell % w + 0.5) / w, (cell / w + 0.5) / w), b = toGlobe((x + 0.5) / w, (y + 0.5) / w);
+  const double chord = std::hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  return 2 * std::asin(std::min(1.0, chord / 2)) * w / std::sqrt(4 * std::numbers::pi);
 }
 
 int countAround(const Map& map, int cell, int owner) {
   int n = 0;
-  for (int c : around(cell, map.width)) n += c != kNoCell && map.owner[static_cast<std::size_t>(c)] == owner;
+  for (int c : neighbourCells(map, cell)) n += c != kNoCell && map.owner[static_cast<std::size_t>(c)] == owner;
   return n;
 }
 
@@ -27,6 +28,7 @@ int area(const Map& map, int country) { return static_cast<int>(map.cells[static
 void placeSeeds(Map& map, int countries, Rng& rng) {
   double distance = map.width / countries + 4;
   int margin = std::max(2, map.width / countries / (countries < 6 ? 4 : countries < 10 ? 2 : 1));
+  if (map.round) margin = 0;
   std::vector<int> seeds;
   while (true) {
     seeds.clear();
@@ -34,7 +36,7 @@ void placeSeeds(Map& map, int countries, Rng& rng) {
       const int span = std::max(1, map.width - 2 * margin);
       const int x = margin + rng.below(span), y = margin + rng.below(span);
       const bool free = std::all_of(seeds.begin(), seeds.end(), [&](int s) {
-        return std::hypot(s % map.width - x, s / map.width - y) >= distance;
+        return distanceBetween(map, s, x, y) >= distance;
       });
       if (free) seeds.push_back(y * map.width + x);
     }
@@ -57,7 +59,7 @@ void growCountries(Map& map, int countries, Rng& rng) {
       auto& cells = map.cells[static_cast<std::size_t>(c)];
       auto& at = cursor[static_cast<std::size_t>(c)];
       for (; at < cells.size(); ++at) {
-        const auto next = around(cells[at], map.width);
+        const auto next = neighbourCells(map, cells[at]);
         const int start = rng.below(4);
         int found = kNoCell;
         for (int i = 0; i < 4 && found == kNoCell; ++i) {
@@ -114,6 +116,32 @@ void smooth(Map& map, int countries, const std::vector<int>& target, int percent
 
 }  // namespace
 
+std::array<int, 4> neighbourCells(const Map& map, int cell) {
+  const int w = map.width, last = w - 1, x = cell % w, y = cell / w;
+  const auto beyond = [&](int across) { return map.round ? across : kNoCell; };
+  return {x > 0 ? cell - 1 : beyond((last - y) * w), y > 0 ? cell - w : beyond(last - x), y < last ? cell + w : beyond(last * w + last - x),
+          x < last ? cell + 1 : beyond((last - y) * w + last)};
+}
+
+// The equal-area octahedral projection of P. Clarberg, "Fast Equal-Area Mapping of the (Hemi)Sphere using SIMD", 2008.
+Direction toGlobe(double x, double y) {
+  const double u = 2 * x - 1, v = 2 * y - 1, d = 1 - std::abs(u) - std::abs(v), r = 1 - std::abs(d);
+  const double angle = r <= 0 ? 0 : ((std::abs(v) - std::abs(u)) / r + 1) * std::numbers::pi / 4;
+  const double out = r * std::sqrt(2 - r * r);
+  return {std::copysign(std::cos(angle) * out, u), std::copysign(std::sin(angle) * out, v), std::copysign(1 - r * r, d)};
+}
+
+std::array<double, 2> fromGlobe(const Direction& d) {
+  const double r = std::sqrt(std::max(0.0, 1 - std::abs(d.z)));
+  double v = d.x == 0 && d.y == 0 ? 0 : std::atan2(std::abs(d.y), std::abs(d.x)) * 2 / std::numbers::pi * r, u = r - v;
+  if (d.z < 0) {
+    const double inner = u;
+    u = 1 - v;
+    v = 1 - inner;
+  }
+  return {(std::copysign(u, d.x) + 1) / 2, (std::copysign(v, d.y) + 1) / 2};
+}
+
 bool areNeighbours(const Map& map, int a, int b) {
   if (a == b) return false;
   for (int cell : map.cells[static_cast<std::size_t>(a)])
@@ -122,6 +150,7 @@ bool areNeighbours(const Map& map, int a, int b) {
 }
 
 bool holdsCorner(const Map& map, int country) {
+  if (map.round) return false;
   const int last = map.width - 1;
   return map.at(0, 0) == country || map.at(last, 0) == country || map.at(0, last) == country ||
          map.at(last, last) == country;
@@ -148,7 +177,7 @@ int transferLand(Map& map, int from, int to, int count) {
   while (left > 0) {
     std::array<std::vector<int>, 4> layer;  // by the number of neighbours of their own
     for (std::size_t i = head; i < front.size(); ++i)
-      for (int cell : around(front[i], map.width))
+      for (int cell : neighbourCells(map, front[i]))
         if (cell != kNoCell && map.owner[static_cast<std::size_t>(cell)] == from && !seen[static_cast<std::size_t>(cell)]) {
           seen[static_cast<std::size_t>(cell)] = true;
           layer[static_cast<std::size_t>(countAround(map, cell, from))].push_back(cell);
@@ -172,9 +201,10 @@ int transferLand(Map& map, int from, int to, int count) {
   return count - left;
 }
 
-Map generateMap(int width, int countries, Rng& rng) {
+Map generateMap(int width, int countries, Rng& rng, bool round) {
   Map map;
   map.width = width;
+  map.round = round;
   map.owner.assign(static_cast<std::size_t>(width * width), 0);
   map.cells.assign(static_cast<std::size_t>(countries) + 1, {});
 

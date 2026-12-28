@@ -164,6 +164,15 @@ NewGamePage::NewGamePage(MainFrame& frame) : Page(&frame), frame_(frame) {
     world->body()->Add(label, 0, wxEXPAND);
     world->body()->Add(control, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
   };
+  auto* shape = new wxBoxSizer(wxHORIZONTAL);
+  const bool round = frame.settings.flag("round_world", true);
+  round_ = new Toggle(world, tr("new.round"), round, true, [this] { square_->set(false); changed(); generate(); });
+  square_ = new Toggle(world, tr("new.square"), !round, true, [this] { round_->set(false); changed(); generate(); });
+  round_->SetToolTip(w(tr("new.round.tip")));
+  square_->SetToolTip(w(tr("new.square.tip")));
+  shape->Add(round_, 0, wxRIGHT, FromDIP(12));
+  shape->Add(square_, 0);
+  world->body()->Add(shape, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
   slider(widthText_, width_, kMinWidth, kMaxWidth, frame.settings.number("map_width", 100));
   slider(countriesText_, countries_, 2, kMaxCountries, frame.settings.number("countries", 10));
   slider(humansText_, humans_, 1, kMaxCountries, frame.settings.number("humans", 1));
@@ -205,6 +214,7 @@ NewGamePage::NewGamePage(MainFrame& frame) : Page(&frame), frame_(frame) {
     auto& s = frame_.settings;
     for (int i = 0; i < 3; ++i)
       if (levels_[i]->on()) s.set("difficulty", i);
+    s.set("round_world", round_->on());
     s.set("map_width", width_->value());
     s.set("countries", countries_->value());
     s.set("humans", humans_->value());
@@ -226,6 +236,7 @@ NewGamePage::NewGamePage(MainFrame& frame) : Page(&frame), frame_(frame) {
 GameSetup NewGamePage::setup() const {
   GameSetup g;
   g.width = width_->value();
+  g.round = round_->on();
   g.difficulty = levels_[0]->on() ? Difficulty::Training : levels_[2]->on() ? Difficulty::Expert : Difficulty::Normal;
   g.rules = frame_.rules();
   g.seed = seed_;

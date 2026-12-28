@@ -69,7 +69,7 @@ public:
 
     right_ = new wxBoxSizer(wxVERTICAL);
     map_ = new MapView(this);
-    map_->SetToolTip(w(tr("borders.map.tip")));
+    map_->setTip(tr("borders.map.tip"));
     map_->SetCursor(wxCURSOR_HAND);
     map_->onClick = [this](int country) { clickCountry(country); };
     right_->Add(map_, 1, wxEXPAND | wxBOTTOM, FromDIP(6));
@@ -164,6 +164,7 @@ private:
     for (int c = 1; c <= state().countryCount; ++c)
       if (state().relation(me(), c).neighbour) visible[static_cast<std::size_t>(c)] = true;
     map_->show(state(), std::move(visible), game_.session().oldOwners);
+    map_->setHome(me());
     map_->highlight(me());
   }
 

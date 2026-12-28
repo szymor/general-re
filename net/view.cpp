@@ -34,6 +34,7 @@ View makeView(const World& world, int me) {
   v.startedWithHumans = true;
   v.outcome = s.outcome;
   v.map.width = s.map.width;
+  v.map.round = s.map.round;
   v.map.owner = s.map.owner;
   for (auto& owner : v.map.owner)
     if (!world.sees(me, owner)) owner = 0;

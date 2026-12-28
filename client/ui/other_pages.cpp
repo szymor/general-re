@@ -339,6 +339,7 @@ GameOverPage::GameOverPage(MainFrame& frame) : ResultPage(frame, moodOf(frame)) 
   top->Add(result(words), 9, wxEXPAND | wxRIGHT, FromDIP(kGap));
   auto* map = new MapView(this);
   map->show(s, std::vector<bool>(kMaxCountries + 1, true), frame.session->oldOwners);
+  if (const int own = me != 0 && s.country(me).alive ? me : won; own != 0) map->setHome(own);
   top->Add(map, 5, wxEXPAND);
   all->Add(top, 5, wxEXPAND | wxALL, FromDIP(12));
   all->Add(lastBattlesView(frame.session, me != 0 ? me : human ? won : 0, lastBattles(*frame.session)), 4, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));

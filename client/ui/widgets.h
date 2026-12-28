@@ -3,6 +3,7 @@
 #include <map>
 #include <vector>
 
+#include "engine/map.h"
 #include "client/core/report.h"
 #include "client/ui/theme.h"
 
@@ -218,7 +219,8 @@ private:
   std::vector<Curve> curves_;
 };
 
-// The map. Countries for which `visible` is false are hatched.
+// The map. Countries for which `visible` is false are hatched. A round world is shown as a globe
+// or as a flat map; both can be turned with the mouse.
 class MapView : public Control {
 public:
   explicit MapView(wxWindow* parent);
@@ -226,23 +228,55 @@ public:
   void clear();
   void highlight(int country);
   void showNames(bool on);
+  // A round world starts with this country in front, and a button brings it back.
+  void setHome(int country);
+  void setTip(const std::string& tip);
   bool namesShown() const { return names_; }
   int mapWidth() const { return map_.width; }
+  bool round() const { return map_.round; }
   int countries() const { return static_cast<int>(map_.cells.size()) - 1; }
   std::function<void(int)> onClick;
   std::function<void()> onMenu;
 
+  // The view of round worlds is the same everywhere.
+  static bool flat;
+  static std::function<void(bool)> onFlat;
+
 private:
+  struct Disc { double x = 0, y = 0, radius = 0; };
+  struct Name { wxString text; double x, y; Direction place; int country; };
   void draw(wxDC& dc, wxGraphicsContext& gc) override;
-  void render(int side);
-  struct Name { wxString text; double x, y; };
+  void render();
+  void project(int step);         // finds the cell under every point
+  void face(const Direction& d);  // turns the world so that this place is in front
+  void turn(double right, double down);  // radians
+  void drag(const wxPoint& to);
+  void click(const wxPoint& at);
+  void arrange();
+  // Where a place of a round world is on the picture; false if it is on the far side.
+  bool locate(const Direction& d, double& x, double& y) const;
+  Direction middle(int country) const;
+  Direction seenAt(double x, double y, double z) const;  // a place given in screen directions
+
   Map map_;
   std::vector<std::uint8_t> old_;
   std::vector<bool> visible_;
   std::vector<Name> labels_;
+  std::vector<wxPoint> parts_;
   wxBitmap bitmap_;
-  int side_ = 0, highlight_ = 0;
+  wxSize canvas_;                   // of the picture
+  std::vector<int> under_;          // cells, or -1
+  std::vector<unsigned char> light_, cover_;  // of round worlds
+  Disc globe_, far_;                // `far_` shows the other side
+  double wide_ = 0;                 // half the width of the flat map
+  std::array<Direction, 3> axes_{};  // the directions right, down and towards the viewer
+  bool turned_ = false, fresh_ = false, dragging_ = false;
+  wxPoint last_;
+  int moved_ = 0;
+  int highlight_ = 0, home_ = 0;
   bool names_ = true;
+  std::string tip_;
+  Button *view_, *back_;
 };
 
 }  // namespace general::ui

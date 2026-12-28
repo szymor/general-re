@@ -25,6 +25,7 @@ const char* const kUsage =
   --countries N    2 to 20 (6)
   --ai A[,B...]    scripts, given to the countries in turn (advanced)
   --scripts DIR    also load every *.lua file of this folder
+  --world SHAPE    square (as in the original) or round
   --die-at-once    generals who are too old die before the others act
   --population     a destroyed country's peasants join the winner
   --original       keep the behaviour of version 4.5h that the port corrects
@@ -78,7 +79,11 @@ Options parse(int argc, char** argv) {
     };
     if (name == "--games") o.games = number(1, 1'000'000);
     else if (name == "--seed") o.setup.seed = static_cast<std::uint32_t>(number(0, 2'000'000'000));
-    else if (name == "--width") o.setup.width = number(kMinWidth, kMaxWidth);
+    else if (name == "--world") {
+      const std::string world = text();
+      if (world != "round" && world != "square") throw std::invalid_argument("--world is round or square");
+      o.setup.round = world == "round";
+    } else if (name == "--width") o.setup.width = number(kMinWidth, kMaxWidth);
     else if (name == "--countries") o.countries = number(2, kMaxCountries);
     else if (name == "--years") o.years = number(1, kLastYear);
     else if (name == "--ai") o.ai = split(text());

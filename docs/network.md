@@ -26,7 +26,7 @@ Found in the program (4.5h) unless noted.
 |---|---|---|
 | Countries | Assigned at random; players do not choose `0x5179d0` | Same |
 | *Not neighbours* | Ignored below 10 countries, and below 15 if combined with *not in corner* | Same |
-| *Not in corner* | Ignored with fewer than 5 computer players | Same |
+| *Not in corner* | Ignored with fewer than 5 computer players | Same; a round world has no corners |
 | *At least 3 neighbours*, *random number of countries* | Up to 10 maps are made until every country has 3 neighbours; otherwise the last one is used `0x5203bc`. The random number is 10 to 20 `0x5162b3` | Same |
 | Map size | Always 100 × 100 `0x516302` | 50 to 100, chosen by the host |
 | Turn length | 0 to 10 minutes, 3 unless changed; 0 means no limit. At the end the program presses *Next* `0x52d272` | Decision B |
@@ -46,7 +46,7 @@ Found in the program (4.5h) unless noted.
 
 **Host.** Whoever created the room. The host sets options before the start, may change the turn length, remove players and end the game. If the host is gone for 5 minutes, the player who has been in the room longest takes over.
 
-**Room options.** Name, password, number of players, map size, countries, placement (section 2), turn length (none, or 1 to 60 minutes), computer players (from the scripts installed by the operator), *die after move*, *winner gets the people*. Network games follow the rules of Normal. They do not enter the Hall of Fame.
+**Room options.** Name, password, number of players, map size and shape (round, or square as in the original), countries, placement (section 2), turn length (none, or 1 to 60 minutes), computer players (from the scripts installed by the operator), *die after move*, *winner gets the people*. Network games follow the rules of Normal. They do not enter the Hall of Fame.
 
 Placement conditions that a map cannot meet are dropped one after another, as if they were not set.
 

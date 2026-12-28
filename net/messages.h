@@ -11,7 +11,7 @@
 // The messages of docs/network.md, section 5.
 namespace general::net {
 
-inline constexpr int kProtocolVersion = 1;
+inline constexpr int kProtocolVersion = 2;
 inline constexpr std::uint16_t kDefaultPort = 24545;
 inline constexpr std::size_t kLargestFromClient = 4 * 1024, kLargestFromServer = 256 * 1024;
 inline constexpr std::size_t kLongestNickname = 60, kLongestRoomName = 80, kLongestPassword = 100, kLongestScript = 60, kLongestChat = 1200;  // bytes
@@ -40,6 +40,7 @@ struct RoomOptions {
   std::string name;
   int players = 4;  // most
   int width = 100;
+  bool round = true;  // see Map::round
   int countries = 10;
   bool randomCount = false, notNeighbours = true, notInCorner = false, threeNeighbours = false;
   int minutes = 5;  // for a turn, 0: no limit

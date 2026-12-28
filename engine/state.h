@@ -101,6 +101,7 @@ struct Cell {
 
 struct Map {
   int width = 0;
+  bool round = false;  // a globe instead of the original's square with edges, see neighbourCells()
   std::vector<std::uint8_t> owner;                 // y * width + x
   std::vector<std::vector<std::uint16_t>> cells;   // per country, oldest land first; index 0 unused
 

@@ -76,7 +76,7 @@ GameState newGame(const GameSetup& setup) {
   state.difficulty = setup.difficulty;
   state.countryCount = n;
   state.rng = Rng(setup.seed);
-  state.map = generateMap(setup.width, n, state.rng);
+  state.map = generateMap(setup.width, n, state.rng, setup.round);
 
   const Real land = static_cast<Real>(setup.width * setup.width) / n;
   int discovery = trunc(land / 5);

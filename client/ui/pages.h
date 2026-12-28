@@ -43,6 +43,7 @@ private:
   GameSetup setup() const;
   MainFrame& frame_;
   Toggle* levels_[3];
+  Toggle *round_, *square_;
   Label *levelText_, *widthText_, *countriesText_, *humansText_, *difficulty_;
   Slider *width_, *countries_, *humans_;
   MapView* map_;

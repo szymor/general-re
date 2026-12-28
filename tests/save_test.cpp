@@ -14,6 +14,7 @@ GameState someGame() {
   GameSetup setup;
   setup.width = 50;
   setup.seed = 7;
+  setup.round = true;
   setup.players = {{"Łódź", Controller::Human, ""}, {"Россия", Controller::Computer, "standard"}, {"C", Controller::Computer, "advanced"}};
   auto s = newGame(setup);
   for (int year = 0; year < 3; ++year) {
@@ -41,6 +42,7 @@ TEST(Save, RestoresEverything) {
   EXPECT_EQ(loaded.country(1).name, "Łódź");
   EXPECT_EQ(loaded.country(2).memory.at("saving"), 1);
   EXPECT_EQ(loaded.saves, 4);
+  EXPECT_TRUE(loaded.map.round);
   EXPECT_EQ(loaded.history, s.history);
   // Both continue identically.
   auto original = s;

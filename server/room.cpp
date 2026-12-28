@@ -42,6 +42,7 @@ net::World prepareGame(const net::RoomOptions& options, int players, std::uint32
   const auto below = [&](int n) { return static_cast<int>(random() % static_cast<unsigned>(n)); };
   GameSetup setup;
   setup.width = options.width;
+  setup.round = options.round;
   setup.rules.dieAfterMove = options.dieAfterMove;
   setup.rules.populationToWinner = options.populationToWinner;
   const int n = std::max({options.randomCount ? 10 + below(11) : options.countries, players, 2});
@@ -58,7 +59,7 @@ net::World prepareGame(const net::RoomOptions& options, int players, std::uint32
   }
 
   // The limits of 0x5179d0, under which the conditions would leave too little choice.
-  bool notInCorner = options.notInCorner && n - players >= 5;
+  bool notInCorner = options.notInCorner && !options.round && n - players >= 5;
   bool notNeighbours = options.notNeighbours && n >= (notInCorner ? 15 : 10);
   const int last = s.map.width - 1;
   const int corners[] = {s.map.at(0, 0), s.map.at(last, 0), s.map.at(0, last), s.map.at(last, last)};
@@ -536,7 +537,7 @@ void Room::close(Reason reason) {
 namespace {
 
 constexpr char kMagic[] = "GNRR";
-constexpr int kVersion = 1;
+constexpr int kVersion = 2;
 
 }  // namespace
 

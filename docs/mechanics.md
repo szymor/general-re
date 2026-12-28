@@ -18,7 +18,7 @@ Numbers such as `0x502a34` are addresses in `general.exe`.
 
 ## 1. The game in short
 
-2-20 countries share a square map. Each year every country runs its economy, science and army; then all orders are carried out together. The game ends when:
+2-20 countries share a square map. (The port can also join its edges to a globe: every cell keeps its size and its four neighbours, and no country holds a corner. All other rules are the same.) Each year every country runs its economy, science and army; then all orders are carried out together. The game ends when:
 
 - one country owns the whole map, or
 - no human player is left, or

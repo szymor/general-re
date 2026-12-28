@@ -18,6 +18,7 @@ void options(A& a, T& o) {
   a.text(o.name, kLongestRoomName);
   number(a, o.players, 1, kMaxCountries);
   number(a, o.width, 50, 100);
+  flag(a, o.round);
   number(a, o.countries, 2, kMaxCountries);
   for (auto* v : {&o.randomCount, &o.notNeighbours, &o.notInCorner, &o.threeNeighbours, &o.dieAfterMove, &o.populationToWinner}) flag(a, *v);
   number(a, o.minutes, 0, kMostMinutes);
@@ -134,6 +135,7 @@ void transferView(A& a, V& v) {
   flag(a, s.rules.populationToWinner);
   real(a, s.scienceUnit);
   number(a, s.map.width, 50, 100);
+  flag(a, s.map.round);
   owners(a, s.map.owner, s.map.width, n);
   if constexpr (A::reading) {
     rebuildCells(s.map, n);
@@ -189,6 +191,7 @@ void result(A& a, T& s) {
   number(a, s.year, 1, kLastYear);
   number(a, s.outcome, 0, 3);
   number(a, s.map.width, 50, 100);
+  flag(a, s.map.round);
   owners(a, s.map.owner, s.map.width, s.countryCount);
   for (int c = 1; c <= s.countryCount; ++c) {
     auto& k = s.country(c);

@@ -298,11 +298,9 @@ void refreshBorders(GameState& state, Events& events) {
   const auto mark = [&](int a, int b) {
     if (a != b) touching[static_cast<std::size_t>(a)][static_cast<std::size_t>(b)] = touching[static_cast<std::size_t>(b)][static_cast<std::size_t>(a)] = true;
   };
-  for (int y = 0; y < map.width; ++y)
-    for (int x = 0; x < map.width; ++x) {
-      if (x + 1 < map.width) mark(map.at(x, y), map.at(x + 1, y));
-      if (y + 1 < map.width) mark(map.at(x, y), map.at(x, y + 1));
-    }
+  for (int cell = 0; cell < map.width * map.width; ++cell)
+    for (int next : neighbourCells(map, cell))
+      if (next != kNoCell) mark(map.owner[static_cast<std::size_t>(cell)], map.owner[static_cast<std::size_t>(next)]);
   for (int c = 1; c <= n; ++c) {
     state.country(c).area = static_cast<int>(map.cells[static_cast<std::size_t>(c)].size());
     for (int j = 1; j <= n; ++j) state.relation(c, j).neighbour = touching[static_cast<std::size_t>(c)][static_cast<std::size_t>(j)];

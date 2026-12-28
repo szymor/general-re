@@ -109,6 +109,7 @@ void transfer(A& a, State& s) {
   const int n = s.countryCount;
 
   field(a, s.map.width, kMinWidth, kMaxWidth);
+  field(a, s.map.round, 0, 1);
   if constexpr (A::loading) {
     s.map.owner.assign(static_cast<std::size_t>(s.map.width * s.map.width), 0);
     s.map.cells.assign(static_cast<std::size_t>(n) + 1, {});

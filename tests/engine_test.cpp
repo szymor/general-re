@@ -328,6 +328,51 @@ TEST(Economy, UnpaidPeopleLeaveTheirPosts) {
   EXPECT_EQ(events.back().type, EventType::WagesShort);
 }
 
+TEST(RoundMap, HasNoEdges) {
+  for (int width : {50, 51, 100}) {
+    Rng rng(3);
+    const auto map = generateMap(width, 10, rng, true);
+    for (int cell = 0; cell < width * width; ++cell) {
+      const auto place = [&](int c) { return toGlobe((c % width + 0.5) / width, (c / width + 0.5) / width); };
+      const auto here = place(cell);
+      EXPECT_NEAR(here.x * here.x + here.y * here.y + here.z * here.z, 1, 1e-9);
+      const auto back = fromGlobe(here);
+      EXPECT_NEAR(back[0] * width, cell % width + 0.5, 1e-6);
+      EXPECT_NEAR(back[1] * width, cell / width + 0.5, 1e-6);
+      for (int next : neighbourCells(map, cell)) {
+        ASSERT_GE(next, 0);
+        ASSERT_LT(next, width * width);
+        const auto theirs = neighbourCells(map, next);
+        EXPECT_NE(std::find(theirs.begin(), theirs.end(), cell), theirs.end()) << cell << ' ' << next;
+        // They touch on the globe, too.
+        const auto there = place(next);
+        EXPECT_LT(std::hypot(here.x - there.x, here.y - there.y, here.z - there.z), 7.0 / width);
+      }
+    }
+  }
+}
+
+TEST(RoundMap, GivesEveryCountryTheSameLandAndMoreNeighbours) {
+  int neighbours[2] = {};
+  for (bool round : {false, true})
+    for (std::uint32_t seed = 1; seed <= 20; ++seed) {
+      GameSetup setup;
+      setup.width = 60;
+      setup.round = round;
+      setup.seed = seed;
+      for (int i = 0; i < 10; ++i) setup.players.push_back({"country", Controller::Computer, "", ""});
+      const auto s = newGame(setup);
+      for (int c = 1; c <= 10; ++c) {
+        EXPECT_NEAR(s.country(c).area, 360, 1);
+        EXPECT_TRUE(!round || !holdsCorner(s.map, c));
+        neighbours[round] += s.country(c).neighbours();
+        for (int k = 1; k <= 10; ++k)
+          EXPECT_EQ(s.relation(c, k).neighbour, areNeighbours(s.map, c, k));
+      }
+    }
+  EXPECT_GT(neighbours[1], neighbours[0] * 11 / 10);
+}
+
 TEST(Game, EndsInADraw) {
   auto s = game(2);
   while (s.outcome == Outcome::Running) processYear(s);

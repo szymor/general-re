@@ -206,6 +206,7 @@ public:
       o.players = s.number("room.players", o.players);
       o.countries = s.number("room.countries", o.countries);
       o.width = s.number("room.width", o.width);
+      o.round = s.flag("room.round", o.round);
       o.minutes = s.number("room.minutes", o.minutes);
       o.script = s.text("room.script", o.script);
       o.randomCount = s.flag("room.random", o.randomCount);
@@ -239,6 +240,10 @@ public:
     slider(playersText_, players_, 1, kMaxCountries, o.players);
     slider(countriesText_, countries_, 2, kMaxCountries, o.countries);
     slider(widthText_, width_, kMinWidth, kMaxWidth, o.width);
+    round_ = new Toggle(left, tr("room.round"), o.round);
+    round_->onChange([this] { changed(); });
+    round_->SetToolTip(w(tr("new.round.tip")));
+    left->body()->Add(round_, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
     slider(minutesText_, minutes_, 0, net::kMostMinutes, o.minutes);
     columns->Add(left, 1, wxEXPAND | wxRIGHT, FromDIP(12));
 
@@ -287,6 +292,7 @@ private:
   void changed() {
     const int countries = random_->on() ? 10 : countries_->value();
     countries_->Enable(!random_->on());
+    notInCorner_->Enable(!round_->on());  // a round world has none
     players_->setRange(1, countries);
     playersText_->set(tr("room.most.players", players_->value()));
     countriesText_->set(random_->on() ? tr("new.countries", "10–20") : tr("new.countries", countries_->value()));
@@ -300,6 +306,7 @@ private:
     o.players = players_->value();
     o.countries = countries_->value();
     o.width = width_->value();
+    o.round = round_->on();
     o.minutes = minutes_->value();
     o.randomCount = random_->on();
     o.notNeighbours = notNeighbours_->on();
@@ -315,6 +322,7 @@ private:
     s.set("room.players", o.players);
     s.set("room.countries", o.countries);
     s.set("room.width", o.width);
+    s.set("room.round", o.round);
     s.set("room.minutes", o.minutes);
     s.set("room.script", o.script);
     s.set("room.random", o.randomCount);
@@ -333,7 +341,7 @@ private:
   wxTextCtrl *name_, *password_ = nullptr;
   Label *playersText_, *countriesText_, *widthText_, *minutesText_;
   Slider *players_, *countries_, *width_, *minutes_;
-  Toggle *notNeighbours_, *notInCorner_, *threeNeighbours_, *random_, *dieAfterMove_, *populationToWinner_;
+  Toggle *round_, *notNeighbours_, *notInCorner_, *threeNeighbours_, *random_, *dieAfterMove_, *populationToWinner_;
   wxChoice* script_;
 };
 
@@ -409,13 +417,14 @@ public:
     std::vector<Line> lines{{tr("room.most.players", o.players)},
                             {o.randomCount ? tr("new.countries", "10–20") : tr("new.countries", o.countries)},
                             {tr("new.width", o.width, o.width * o.width)},
+                            {tr(o.round ? "room.round" : "room.square")},
                             {tr("room.turn.length", turnText(o.minutes))},
                             {tr("option.ai") + ": " + scriptTitle(o.script)},
                             {""},
                             {tr("room.placement.text"), Tone::Quiet}};
     const auto option = [&](bool on, const char* key) { lines.push_back({(on ? "✓ " : "– ") + tr(key), on ? Tone::Plain : Tone::Quiet}); };
     option(o.notNeighbours, "room.not_neighbours");
-    option(o.notInCorner, "room.not_in_corner");
+    if (!o.round) option(o.notInCorner, "room.not_in_corner");
     option(o.threeNeighbours, "room.three_neighbours");
     lines.push_back({""});
     option(o.dieAfterMove, "option.die_after_move");

@@ -32,7 +32,7 @@ Settings (with the keys of known servers and the place in a running network game
 
 **New language:** copy the three `*_en.lang` files, translate the right-hand sides, and add the code to `Texts::languages()` and `client/CMakeLists.txt`, and draw the title with `tools/titles.sh` unless a picture with the same word exists (`title.picture`). A test reports missing texts and placeholders.
 
-**Saves** (`.general`) hold the engine's save (version 2) and what the client adds: whose turn it is, the last year's events and map, and the generals' names. They are checked when loaded.
+**Saves** (`.general`) hold the engine's save (version 3) and what the client adds: whose turn it is, the last year's events and map, and the generals' names. They are checked when loaded.
 
 ## Differences from the original
 
@@ -45,6 +45,7 @@ Settings (with the keys of known servers and the place in a running network game
 | Export as XML | Table as CSV, graph as PNG |
 | 3D graphs, scrolling help, *hide graphics* | Left out |
 | Generals have quite different default names in Russian (Василий, Станислав…) | The English list in both languages, translated (Suvorov / Суворов…), so that players with different languages mean the same general |
+| A square world, whose edges leave some countries few neighbours | A round world by default, shown as a globe or as a flat map (Mollweide) that turn with the mouse; both show the same world. The square world can be chosen for every new game |
 | Seven boxes on the Economy page, small buttons, orders only in a right-click menu | Four rows whose buttons name the action and its amount; sowing starts with the maximum. Orders are buttons, and a click on the map attacks. Battles are listed only on the Information page |
 | *Pass*, *Help* and *Exit* beside *Next* | One large *Next*; the rest, saving and options are in a menu. Ctrl+Enter ends the turn, Ctrl+1 to Ctrl+6 open the pages |
 | The bar of a science shows saved work and this year's in one colour | The same total, with this year's part lighter |

@@ -1,3 +1,4 @@
+#include "client/core/texts.h"
 #include "client/ui/widgets.h"
 
 #include <wx/dcbuffer.h>
@@ -5,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 #include <memory>
 #include <set>
 
@@ -684,28 +686,185 @@ void Chart::drawInto(wxDC& dc, wxGraphicsContext& gc, const wxSize& size) {
 
 // --- MapView ---
 
+bool MapView::flat = false;
+std::function<void(bool)> MapView::onFlat;
+
+namespace {
+constexpr double kFarSize = 0.3;       // of the globe
+constexpr double kFlatShape = 1.5;     // width : height
+constexpr double kRim = 3;             // around the small globe
+double dot(const Direction& a, const Direction& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+Direction unit(const Direction& d) {
+  const double length = std::sqrt(dot(d, d));
+  return length > 0 ? Direction{d.x / length, d.y / length, d.z / length} : Direction{0, 0, 1};
+}
+}  // namespace
+
 MapView::MapView(wxWindow* parent) : Control(parent) {
   SetMinSize(FromDIP(wxSize(260, 260)));
+  view_ = new Button(this, tr("map.globe"), Icon::None, [this] {
+    flat = !flat;
+    if (onFlat) onFlat(flat);
+    fresh_ = false;
+    arrange();
+    Refresh();
+  }, Button::Look::Small);
+  back_ = new Button(this, tr("map.home"), Icon::None, [this] {
+    face(middle(home_));
+    Refresh();
+  }, Button::Look::Small);
+  view_->Hide();
+  back_->Hide();
+  Bind(wxEVT_SIZE, [this](wxSizeEvent& e) { arrange(); e.Skip(); });
   Bind(wxEVT_LEFT_DOWN, [this](wxMouseEvent& e) {
-    if (map_.width == 0 || side_ == 0 || !onClick) return;
-    const auto size = GetClientSize();
-    const int x = e.GetX() - (size.x - side_) / 2, y = e.GetY() - (size.y - side_) / 2;
-    if (x < 0 || y < 0 || x >= side_ || y >= side_) return;
-    const int c = map_.at(x * map_.width / side_, y * map_.width / side_);
-    if (visible_[static_cast<std::size_t>(c)]) onClick(c);
+    if (map_.width == 0 || !fresh_) return;
+    if (!map_.round) return click(e.GetPosition());
+    last_ = e.GetPosition();
+    moved_ = 0;
+    if (!HasCapture()) CaptureMouse();
   });
+  Bind(wxEVT_MOTION, [this](wxMouseEvent& e) {
+    if (HasCapture() && e.Dragging()) drag(e.GetPosition());
+    else e.Skip();
+  });
+  const auto stop = [this] {
+    if (!dragging_) return;
+    dragging_ = false;
+    fresh_ = false;
+    Refresh();
+  };
+  Bind(wxEVT_LEFT_UP, [this, stop](wxMouseEvent& e) {
+    if (!HasCapture()) return;
+    ReleaseMouse();
+    const bool dragged = dragging_;
+    stop();
+    if (!dragged) click(e.GetPosition());
+  });
+  Bind(wxEVT_MOUSE_CAPTURE_LOST, [stop](wxMouseCaptureLostEvent&) { stop(); });
   Bind(wxEVT_RIGHT_DOWN, [this](wxMouseEvent&) { if (onMenu) onMenu(); });
+}
+
+void MapView::click(const wxPoint& at) {
+  const auto size = GetClientSize();
+  const int x = at.x - (size.x - canvas_.x) / 2, y = at.y - (size.y - canvas_.y) / 2;
+  if (x < 0 || y < 0 || x >= canvas_.x || y >= canvas_.y) return;
+  if (map_.round && !flat && std::hypot(x - far_.x, y - far_.y) < far_.radius) return turn(std::numbers::pi, 0);
+  const int cell = under_[static_cast<std::size_t>(y * canvas_.x + x)];
+  if (cell < 0 || !onClick) return;
+  const int c = map_.owner[static_cast<std::size_t>(cell)];
+  if (visible_[static_cast<std::size_t>(c)]) onClick(c);
+}
+
+void MapView::drag(const wxPoint& to) {
+  const wxPoint by = to - last_;
+  moved_ += std::abs(by.x) + std::abs(by.y);
+  // A click may tremble a little.
+  if (!dragging_ && moved_ < FromDIP(5)) return;
+  dragging_ = true;
+  last_ = to;
+  if (flat && wide_ > 0) turn(by.x * std::numbers::pi / wide_, by.y * std::numbers::pi * kFlatShape / 2 / wide_);
+  else if (globe_.radius > 0) turn(by.x / globe_.radius, by.y / globe_.radius);
+}
+
+void MapView::turn(double right, double down) {
+  const auto rotate = [](Direction& a, Direction& front, double angle) {
+    const double c = std::cos(angle), s = std::sin(angle);
+    const Direction was = a;
+    a = unit({c * was.x - s * front.x, c * was.y - s * front.y, c * was.z - s * front.z});
+    front = unit({s * was.x + c * front.x, s * was.y + c * front.y, s * was.z + c * front.z});
+  };
+  rotate(axes_[0], axes_[2], -right);
+  rotate(axes_[1], axes_[2], -down);
+  fresh_ = false;
+  Refresh();
+}
+
+void MapView::face(const Direction& d) {
+  const Direction front = unit(d), right = unit({-front.y, front.x, 0});
+  axes_ = {right, {right.y * front.z - right.z * front.y, right.z * front.x - right.x * front.z, right.x * front.y - right.y * front.x}, front};
+  turned_ = true;
+  fresh_ = false;
+}
+
+Direction MapView::seenAt(double x, double y, double z) const {
+  const auto& [r, d, f] = axes_;
+  return {x * r.x + y * d.x + z * f.x, x * r.y + y * d.y + z * f.y, x * r.z + y * d.z + z * f.z};
+}
+
+Direction MapView::middle(int country) const {
+  if (country < 1 || country >= static_cast<int>(map_.cells.size())) return {0, 0, 1};
+  Direction sum;
+  const auto place = [&](int cell) { return toGlobe((cell % map_.width + 0.5) / map_.width, (cell / map_.width + 0.5) / map_.width); };
+  const auto& cells = map_.cells[static_cast<std::size_t>(country)];
+  for (int cell : cells) {
+    const auto p = place(cell);
+    sum = {sum.x + p.x, sum.y + p.y, sum.z + p.z};
+  }
+  // The middle may lie in another country; its nearest own cell does not.
+  Direction best = unit(sum);
+  double nearest = -2;
+  const auto centre = best;
+  for (int cell : cells)
+    if (const auto p = place(cell); dot(p, centre) > nearest) nearest = dot(p, centre), best = p;
+  return best;
+}
+
+bool MapView::locate(const Direction& d, double& x, double& y) const {
+  const double right = dot(d, axes_[0]), down = dot(d, axes_[1]), front = dot(d, axes_[2]);
+  if (!flat) {
+    x = globe_.x + right * globe_.radius;
+    y = globe_.y + down * globe_.radius;
+    return front > 0.25 && std::hypot(x - far_.x, y - far_.y) > far_.radius;
+  }
+  // Mollweide: 2t + sin 2t = pi sin(latitude)
+  double low = -std::numbers::pi / 2, high = -low;
+  for (int i = 0; i < 30; ++i) {
+    const double t = (low + high) / 2;
+    (2 * t + std::sin(2 * t) < std::numbers::pi * down ? low : high) = t;
+  }
+  x = canvas_.x / 2.0 + wide_ * std::atan2(right, front) / std::numbers::pi * std::cos(low);
+  y = canvas_.y / 2.0 + wide_ / kFlatShape * std::sin(low);
+  return true;
+}
+
+void MapView::arrange() {
+  const bool round = map_.round && map_.width > 0;
+  view_->setLabel(tr(flat ? "map.globe" : "map.flat"));
+  view_->SetSize(view_->GetBestSize());
+  back_->SetSize(back_->GetBestSize());
+  view_->SetPosition({GetClientSize().x - view_->GetSize().x, 0});
+  back_->SetPosition({0, GetClientSize().y - back_->GetSize().y});
+  view_->Show(round);
+  back_->Show(round && home_ != 0);
+}
+
+void MapView::setHome(int country) {
+  if (country == home_) return;
+  home_ = country;
+  if (country != 0) face(middle(country));
+  arrange();
+  Refresh();
+}
+
+void MapView::setTip(const std::string& tip) {
+  tip_ = tip;
+  view_->SetToolTip(w(tr("map.tip")));
+  // One long tip would cover too much of the map.
+  if (tip_.empty() && !map_.round) UnsetToolTip();
+  else SetToolTip(w(tip_.empty() ? tr("map.tip") : tip_));
 }
 
 void MapView::clear() {
   map_ = {};
+  fresh_ = false;
+  arrange();
   Refresh();
 }
 
 void MapView::highlight(int country) {
   if (highlight_ == country) return;
   highlight_ = country;
-  side_ = 0;
+  fresh_ = false;
   Refresh();
 }
 
@@ -718,11 +877,18 @@ void MapView::show(const GameState& state, std::vector<bool> visible, const std:
   map_ = state.map;
   visible_ = std::move(visible);
   old_ = oldOwners;
-  side_ = 0;
+  fresh_ = false;
+  if (map_.round && !turned_) face(home_ != 0 ? middle(home_) : Direction{0.5, 0.3, 0.8});
+  setTip(tip_);
+  arrange();
   labels_.clear();
   for (int c = 1; c <= state.countryCount; ++c) {
     const auto& cells = map_.cells[static_cast<std::size_t>(c)];
     if (cells.empty() || !visible_[static_cast<std::size_t>(c)]) continue;
+    if (map_.round) {
+      labels_.push_back({w(countryName(state, c)), 0, 0, middle(c), c});
+      continue;
+    }
     double x = 0, y = 0;
     for (int cell : cells) x += cell % map_.width, y += cell / map_.width;
     x /= static_cast<double>(cells.size());
@@ -743,26 +909,101 @@ void MapView::show(const GameState& state, std::vector<bool> visible, const std:
       const double value = 3 * depth - std::hypot(cx - x, cy - y);
       if (value > best) best = value, bx = cx, by = cy;
     }
-    labels_.push_back({w(countryName(state, c)), (bx + 0.5) / map_.width, (by + 0.5) / map_.width});
+    labels_.push_back({w(countryName(state, c)), (bx + 0.5) / map_.width, (by + 0.5) / map_.width, {}, c});
   }
   Refresh();
 }
 
-void MapView::render(int side) {
-  side_ = side;
-  wxImage image(side, side, false);
+void MapView::project(int step) {
+  const int n = map_.width, wide = canvas_.x, high = canvas_.y;
+  const auto size = static_cast<std::size_t>(wide * high);
+  under_.assign(size, -1);
+  light_.clear();
+  cover_.clear();
+  if (!map_.round) {
+    for (int y = 0; y < high; ++y)
+      for (int x = 0; x < wide; ++x) under_[static_cast<std::size_t>(y * wide + x)] = (y * n / high) * n + x * n / wide;
+    return;
+  }
+  light_.assign(size, 255);
+  cover_.assign(size, 0);
+  const auto set = [&](int x, int y, const Direction& place, double light, double cover) {
+    const auto at = fromGlobe(place);
+    const int cell = std::clamp(static_cast<int>(at[1] * n), 0, n - 1) * n + std::clamp(static_cast<int>(at[0] * n), 0, n - 1);
+    for (int dy = 0; dy < step && y + dy < high; ++dy)
+      for (int dx = 0; dx < step && x + dx < wide; ++dx) {
+        const auto i = static_cast<std::size_t>((y + dy) * wide + x + dx);
+        under_[i] = cell;
+        light_[i] = static_cast<unsigned char>(255 * light);
+        cover_[i] = static_cast<unsigned char>(255 * std::clamp(cover, 0.0, 1.0));
+      }
+  };
+  if (flat) {
+    const double a = wide_, b = wide_ / kFlatShape;
+    for (int y = 0; y < high; y += step) {
+      const double v = (y + step / 2.0 - high / 2.0) / b;
+      if (std::abs(v) >= 1) continue;
+      const double t = std::asin(v), across = std::cos(t), down = std::clamp((2 * t + std::sin(2 * t)) / std::numbers::pi, -1.0, 1.0), ring = std::sqrt(1 - down * down);
+      for (int x = 0; x < wide; x += step) {
+        const double u = (x + step / 2.0 - wide / 2.0) / a;
+        // Roughly the distance from the rim in points, for a smooth edge.
+        const double inside = (across - std::abs(u)) * a * across + 0.5;
+        if (inside <= 0) continue;
+        const double longitude = std::numbers::pi * std::clamp(u / across, -1.0, 1.0);
+        set(x, y, seenAt(ring * std::sin(longitude), down, ring * std::cos(longitude)), 1, inside);
+      }
+    }
+    return;
+  }
+  const auto paint = [&](const Disc& disc, bool far) {
+    for (int y = std::max(0, static_cast<int>(disc.y - disc.radius) - 1); y < std::min<double>(high, disc.y + disc.radius + 1); y += step)
+      for (int x = std::max(0, static_cast<int>(disc.x - disc.radius) - 1); x < std::min<double>(wide, disc.x + disc.radius + 1); x += step) {
+        double right = (x + step / 2.0 - disc.x) / disc.radius, down = (y + step / 2.0 - disc.y) / disc.radius;
+        const double out = std::hypot(right, down), inside = (1 - out) * disc.radius + 0.5;
+        if (inside <= 0) continue;
+        if (out > 1) right /= out, down /= out;
+        const double front = std::sqrt(std::max(0.0, 1 - right * right - down * down));
+        set(x, y, far ? seenAt(-right, down, -front) : seenAt(right, down, front), 0.6 + 0.4 * front, inside);
+      }
+  };
+  paint(globe_, false);
+  // A gap separates the small globe from the large one.
+  const double rim = far_.radius + FromDIP(static_cast<int>(kRim));
+  for (int y = std::max(0, static_cast<int>(far_.y - rim)); y < high; ++y)
+    for (int x = std::max(0, static_cast<int>(far_.x - rim)); x < wide; ++x)
+      if (std::hypot(x + 0.5 - far_.x, y + 0.5 - far_.y) < rim) {
+        const auto i = static_cast<std::size_t>(y * wide + x);
+        under_[i] = -1;
+        cover_[i] = 0;
+      }
+  paint(far_, true);
+}
+
+void MapView::render() {
+  const int wide = canvas_.x, high = canvas_.y;
+  // Large pictures get coarser while they move.
+  project(dragging_ && wide * high > 400'000 ? 2 : 1);
+  fresh_ = true;
+  wxImage image(wide, high, false);
   auto* data = image.GetData();
-  const int n = map_.width;
-  const auto owner = [&](int x, int y) { return static_cast<int>(map_.owner[static_cast<std::size_t>((y * n / side) * n + x * n / side)]); };
+  if (map_.round) image.SetAlpha();
+  auto* alpha = map_.round ? image.GetAlpha() : nullptr;
+  const auto owner = [&](std::size_t i) { return under_[i] < 0 ? -1 : static_cast<int>(map_.owner[static_cast<std::size_t>(under_[i])]); };
   const int stripe = FromDIP(8), edge = std::max(1, FromDIP(1));
-  for (int y = 0; y < side; ++y)
-    for (int x = 0; x < side; ++x) {
-      const int c = owner(x, y);
+  for (int y = 0; y < high; ++y)
+    for (int x = 0; x < wide; ++x) {
+      const auto i = static_cast<std::size_t>(y * wide + x);
+      if (alpha != nullptr) alpha[i] = cover_[i];
+      const int c = owner(i);
+      if (c < 0) {
+        data[3 * i] = data[3 * i + 1] = data[3 * i + 2] = 0;
+        continue;
+      }
       const bool seen = visible_[static_cast<std::size_t>(c)];
       wxColour ink = seen ? countryColour(c) : (x + y) % stripe < stripe / 4 ? wxColour(170, 170, 166) : wxColour(208, 207, 202);
       if (seen && !old_.empty()) {
         // Land that changed hands last year shows stripes of the former owner.
-        const int before = old_[static_cast<std::size_t>((y * n / side) * n + x * n / side)];
+        const int before = old_[static_cast<std::size_t>(under_[i])];
         if (before != 0 && before != c && (x + y) % stripe < stripe / 3) ink = countryColour(before);
       }
       bool border = false, strong = false;
@@ -770,43 +1011,83 @@ void MapView::render(int side) {
       for (int d = 1; d <= reach && !border; ++d)
         for (const auto& [dx, dy] : {std::pair{d, 0}, {-d, 0}, {0, d}, {0, -d}}) {
           const int nx = x + dx, ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= side || ny >= side) continue;
-          const int other = owner(nx, ny);
-          if (other == c) continue;
+          if (nx < 0 || ny < 0 || nx >= wide || ny >= high) continue;
+          const int other = owner(static_cast<std::size_t>(ny * wide + nx));
+          if (other == c || other < 0) continue;
           if (!seen && !visible_[static_cast<std::size_t>(other)]) continue;
           border = true;
           strong = c == highlight_;
         }
       if (border) ink = strong ? *wxWHITE : wxColour(120, 60, 20);
-      const auto at = static_cast<std::size_t>(3 * (y * side + x));
-      data[at] = ink.Red();
-      data[at + 1] = ink.Green();
-      data[at + 2] = ink.Blue();
+      const int light = light_.empty() ? 255 : light_[i];
+      data[3 * i] = static_cast<unsigned char>(ink.Red() * light / 255);
+      data[3 * i + 1] = static_cast<unsigned char>(ink.Green() * light / 255);
+      data[3 * i + 2] = static_cast<unsigned char>(ink.Blue() * light / 255);
     }
   bitmap_ = wxBitmap(image);
+
+  // The visible parts of countries whose middle is behind the globe.
+  parts_.assign(map_.cells.size(), {});
+  if (!map_.round || flat) return;
+  std::vector<double> xs(parts_.size()), ys(parts_.size()), counts(parts_.size());
+  for (int y = 0; y < high; y += 2)
+    for (int x = 0; x < wide; x += 2)
+      if (const int c = owner(static_cast<std::size_t>(y * wide + x)); c > 0 && std::hypot(x - far_.x, y - far_.y) > far_.radius + 1) {
+        const auto i = static_cast<std::size_t>(c);
+        xs[i] += x, ys[i] += y, ++counts[i];
+      }
+  const double enough = globe_.radius * globe_.radius * std::numbers::pi / 4 * 0.03;
+  // The point of the country nearest to the middle of what is seen of it.
+  std::vector<double> nearest(parts_.size(), 1e18);
+  for (int y = 0; y < high; y += 2)
+    for (int x = 0; x < wide; x += 2) {
+      const int c = owner(static_cast<std::size_t>(y * wide + x));
+      if (c <= 0 || counts[static_cast<std::size_t>(c)] < enough || std::hypot(x - far_.x, y - far_.y) <= far_.radius + 1) continue;
+      const auto i = static_cast<std::size_t>(c);
+      const double distance = std::hypot(x - xs[i] / counts[i], y - ys[i] / counts[i]);
+      if (distance < nearest[i]) nearest[i] = distance, parts_[i] = {x, y};
+    }
 }
 
 void MapView::draw(wxDC& dc, wxGraphicsContext& gc) {
   const auto size = GetClientSize();
   const int side = std::min(size.x, size.y);
-  const wxPoint at((size.x - side) / 2, (size.y - side) / 2);
+  const wxSize canvas = map_.round ? size : wxSize(side, side);
+  const wxPoint at((size.x - canvas.x) / 2, (size.y - canvas.y) / 2);
+  if (side < 8) return;
   if (map_.width == 0) {
     gc.SetPen(gc.CreatePen(wxGraphicsPenInfo(colour::ink, FromDIP(2))));
     gc.SetBrush(wxColour(255, 255, 255, 60));
     gc.DrawRectangle(at.x + 1, at.y + 1, side - 3, side - 3);
     return;
   }
-  if (side != side_) render(side);
-  dc.DrawBitmap(bitmap_, at);
-  dc.SetPen(colour::ink);
-  dc.SetBrush(*wxTRANSPARENT_BRUSH);
-  dc.DrawRectangle(at, wxSize(side, side));
+  if (!fresh_ || canvas != canvas_) {
+    canvas_ = canvas;
+    // The small globe stands out a little at the lower right.
+    const double radius = side / (2 + 2 * kFarSize - 0.43) - 1;
+    globe_ = {canvas.x / 2.0 - (2 * kFarSize - 0.43) * radius / 2, canvas.y / 2.0 - (2 * kFarSize - 0.43) * radius / 2, radius};
+    far_ = {globe_.x + (0.57 + kFarSize) * radius, globe_.y + (0.57 + kFarSize) * radius, kFarSize * radius};
+    wide_ = std::min(canvas.x / 2.0, canvas.y / 2.0 * kFlatShape) - 2;
+    render();
+  }
+  dc.DrawBitmap(bitmap_, at, map_.round);
+  if (!map_.round) {
+    dc.SetPen(colour::ink);
+    dc.SetBrush(*wxTRANSPARENT_BRUSH);
+    dc.DrawRectangle(at, canvas);
+  }
   if (!names_) return;
   dc.SetFont(font(this, 0.95, true));
   for (const auto& name : labels_) {
+    double px = name.x * canvas.x, py = name.y * canvas.y;
+    if (map_.round && !locate(name.place, px, py)) {
+      const auto& part = parts_[static_cast<std::size_t>(name.country)];
+      if (part == wxPoint()) continue;
+      px = part.x, py = part.y;
+    }
     const auto extent = dc.GetTextExtent(name.text);
-    const int x = std::clamp(static_cast<int>(name.x * side) - extent.x / 2, 2, std::max(2, side - extent.x - 2)) + at.x;
-    const int y = std::clamp(static_cast<int>(name.y * side) - extent.y / 2, 1, side - extent.y - 1) + at.y;
+    const int x = std::clamp(static_cast<int>(px) - extent.x / 2, 2, std::max(2, canvas.x - extent.x - 2)) + at.x;
+    const int y = std::clamp(static_cast<int>(py) - extent.y / 2, 1, std::max(1, canvas.y - extent.y - 1)) + at.y;
     dc.SetTextForeground(*wxBLACK);
     for (int dx = -1; dx <= 1; ++dx)
       for (int dy = -1; dy <= 1; ++dy) dc.DrawText(name.text, x + dx, y + dy);

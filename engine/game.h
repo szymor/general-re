@@ -23,6 +23,7 @@ struct PlayerSetup {
 
 struct GameSetup {
   int width = 100;
+  bool round = false;  // see Map::round
   std::vector<PlayerSetup> players;  // 2..20, in the order of countries
   Difficulty difficulty = Difficulty::Normal;
   Rules rules;
