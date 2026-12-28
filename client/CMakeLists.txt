@@ -1,6 +1,6 @@
 # The languages are compiled in, so that they are always found.
 set(LANGUAGE_FILES)
-foreach(language de en es pl pt ru uk)
+foreach(language cs de en es fr it pl pt ru tr uk)
   foreach(part battle text help)
     list(APPEND LANGUAGE_FILES ${CMAKE_CURRENT_SOURCE_DIR}/lang/${part}_${language}.lang)
   endforeach()
@@ -35,7 +35,8 @@ if(NOT wxWidgets_FOUND)
 endif()
 
 set(PICTURES)
-foreach(picture cards.jpg map.jpg title.jpg title_en.png title_pl.png title_ru.png)
+foreach(picture cards.jpg map.jpg title.jpg title_cs.png title_en.png title_fr.png title_it.png
+        title_pl.png title_ru.png)
   list(APPEND PICTURES ${PROJECT_SOURCE_DIR}/assets/${picture})
 endforeach()
 # The names of enum Icon in ui/theme.h.

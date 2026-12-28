@@ -15,7 +15,7 @@ Requirements come from [port.md](port.md) and our discussion. Where the two diff
 | Server | Public, authoritative, IPv4 and IPv6. Nickname, optional room password, rejoin token. No accounts |
 | Bugs | Original behaviour is kept and logged; you decide on each fix |
 | Resources | You choose each replacement. If none suits you, the original is reused (section 6) |
-| Languages | English and Russian first; German, Spanish, Polish, Brazilian Portuguese and Ukrainian added 2026-12-28; translation files allow more |
+| Languages | English and Russian first; Czech, German, Spanish, French, Italian, Polish, Brazilian Portuguese, Turkish and Ukrainian added 2026-12-28; translation files allow more |
 | Not carried over | `.gen` saves, original network protocol, DirectPlay, old web servers, cheat-program detector |
 | CI | GitHub Actions, near the end |
 

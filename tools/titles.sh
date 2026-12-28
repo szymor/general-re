@@ -25,6 +25,9 @@ draw() {  # language, title
     "$work/back.png" -geometry +0+0 -composite "$work/front.png" -composite -depth 8 -strip "title_$1.png"
 }
 
+draw cs 'Generál'
 draw en 'General'
+draw fr 'Général'
+draw it 'Generale'
 draw pl 'Generał'
 draw ru 'Генерал'

@@ -12,7 +12,8 @@ Texts& Texts::get() {
 Texts::Texts() : language_("en"), english_(all("en")), current_(english_) {}
 
 const std::vector<std::string>& Texts::languages() {
-  static const std::vector<std::string> list{"en", "de", "es", "pl", "pt", "ru", "uk"};
+  static const std::vector<std::string> list{"en", "cs", "de", "es", "fr", "it",
+                                             "pl", "pt", "ru", "tr", "uk"};
   return list;
 }
 
