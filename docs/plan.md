@@ -44,7 +44,7 @@ ai/         Lua host and scripts (standard, advanced)
 protocol/   messages shared by client and server
 server/     headless dedicated server
 client/     wxWidgets application
-tools/      importer for original resources, comparison tools
+tools/      comparison tools, scripts that prepare icons, titles and music
 assets/     approved resources, with ASSETS.md recording their origin
 docs/       mechanics, bugs, network and AI API documentation
 tests/
@@ -88,6 +88,7 @@ Each stage ends with something you can check. **Gate** means I stop for your app
 
 ### Stage 6: Resources
 - Work through section 6. It can start any time after stage 1 and does not block the other stages.
+- **Done** on 2026-12-28: every item in section 6 is decided.
 
 ### Stage 7: CI and release
 - Build and test on all three systems, then package the client for each and the server for Linux.
@@ -127,7 +128,7 @@ For each item below I bring you candidates to view or listen to, with source and
 | 15 | Battle descriptions | **Decided:** original texts kept unchanged, including the ethnic insults |
 | 16 | Help | **Decided:** the port's own text, ten topics in English and Russian, approved 2026-12-28 |
 
-An importer also lets players use the originals from their own copy of the game.
+**No importer** for the originals (decided 2026-12-28): their music, battle texts and names are in the port already, and the pictures and icons were replaced by choice.
 
 **Risk of reuse.** The original licence reserves all rights and only allows redistributing the unchanged package. `5.mid` is marked "Copyright (c) 1994 Lee Jackson, All Rights Reserved", so NewGame Software could not license it either. If we find no replacement for that track, I recommend leaving it out and relying on the importer. I will remind you of the risk whenever an item falls back to the original.
 
