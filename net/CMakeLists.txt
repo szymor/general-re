@@ -12,6 +12,7 @@ if(NOT ASIO_INCLUDE)
     URL https://github.com/chriskohlhoff/asio/archive/refs/tags/asio-1-40-0.tar.gz
     URL_HASH SHA256=804a4650416f63be74d429ce1ce72d39df9409ed8af4ab23346193561ff5bb97)
   FetchContent_MakeAvailable(asio_source)
+  set(asio_source_SOURCE_DIR ${asio_source_SOURCE_DIR} PARENT_SCOPE)
   set(ASIO_INCLUDE ${asio_source_SOURCE_DIR}/include)
 endif()
 

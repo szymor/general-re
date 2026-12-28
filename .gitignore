@@ -1,5 +1,6 @@
 # The original game: copyrighted, never committed
 /General/
 /build*/
+/dependencies*/
 /CMakeUserPresets.json
 __pycache__/

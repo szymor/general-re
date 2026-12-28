@@ -1,0 +1,194 @@
+# Builds, tests and packages the game on all three systems. The packages are at the bottom of the
+# page of each run. A tag beginning with "v" also makes a draft of a release, for the owner to publish.
+name: Build
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+    paths-ignore: ['docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEPENDENCIES: ${{ github.workspace }}/dependencies
+
+jobs:
+  linux:
+    name: Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    # An old system, so that the programs also run on others that are not brand new.
+    container: debian:12
+    env:
+      DEPENDENCIES: /__w/dependencies
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install tools
+        run: |
+          apt-get update -q
+          apt-get install -qy --no-install-recommends ca-certificates git g++ make cmake ninja-build perl file \
+            libgtk-3-dev libasound2-dev libpulse-dev libpipewire-0.3-dev xvfb xauth imagemagick > /dev/null
+      - uses: actions/checkout@v7
+      - id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: /__w/dependencies
+          key: linux-${{ hashFiles('packaging/dependencies/**') }}
+      - name: Build the libraries
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          cmake -S packaging/dependencies -B build-dependencies -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_INSTALL_PREFIX=$DEPENDENCIES"
+          cmake --build build-dependencies
+      - uses: actions/cache/save@v6
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: /__w/dependencies
+          key: linux-${{ hashFiles('packaging/dependencies/**') }}
+      - name: Build
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DGENERAL_DEPENDENCIES=$DEPENDENCIES" "-DGENERAL_COMMIT=${GITHUB_SHA::7}" -DGENERAL_WARNINGS_AS_ERRORS=ON
+          cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure -j 2
+      - name: Package
+        run: cd build && cpack
+      - name: Start the packaged game
+        run: packaging/try.sh build/general-linux-x86_64.tar.gz build/screen-linux.png
+      - name: Start the packaged server
+        run: |
+          mkdir server-package && tar -xzf build/general-server-linux-x86_64.tar.gz -C server-package --strip-components=1
+          server-package/bin/general-server --version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: general-linux
+          path: build/general-*.tar.gz*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screen-linux
+          path: build/screen-*.png
+
+  windows:
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up the compiler
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && set" | Where-Object { $_ -match '^(PATH|INCLUDE|LIB|LIBPATH|VC\w*|Windows\w*|UCRT\w*)=' } | Add-Content $env:GITHUB_ENV
+      - id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: dependencies
+          key: windows-${{ hashFiles('packaging/dependencies/**') }}
+      - name: Build the libraries
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          cmake -S packaging/dependencies -B build-dependencies -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl "-DCMAKE_INSTALL_PREFIX=$($env:DEPENDENCIES -replace '\\','/')"
+          cmake --build build-dependencies
+      - uses: actions/cache/save@v6
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: dependencies
+          key: windows-${{ hashFiles('packaging/dependencies/**') }}
+      - name: Build
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl "-DGENERAL_DEPENDENCIES=$($env:DEPENDENCIES -replace '\\','/')" "-DGENERAL_COMMIT=$($env:GITHUB_SHA.Substring(0,7))"
+          cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure -j 2
+      - name: Package
+        run: cd build; cpack
+      - name: Start the packaged game
+        run: packaging/try.ps1 build/general-windows-x86_64.zip build/screen-windows.png
+      - uses: actions/upload-artifact@v7
+        with:
+          name: general-windows
+          path: build/general-*.zip*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screen-windows
+          path: build/screen-*.png
+
+  macos:
+    name: macOS
+    # A minute here counts as much as ten on Linux, so not for every push to every branch.
+    if: github.ref_type == 'tag' || github.ref_name == 'master' || startsWith(github.ref_name, 'ci') || github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+      ARCHITECTURES: arm64;x86_64
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Ninja
+        run: which ninja || brew install --quiet ninja
+      - id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: dependencies
+          key: macos-${{ hashFiles('packaging/dependencies/**') }}
+      - name: Build the libraries
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          cmake -S packaging/dependencies -B build-dependencies -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_INSTALL_PREFIX=$DEPENDENCIES" "-DCMAKE_OSX_ARCHITECTURES=$ARCHITECTURES" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          cmake --build build-dependencies
+      - uses: actions/cache/save@v6
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: dependencies
+          key: macos-${{ hashFiles('packaging/dependencies/**') }}
+      - name: Build
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DGENERAL_DEPENDENCIES=$DEPENDENCIES" "-DGENERAL_COMMIT=${GITHUB_SHA::7}" "-DCMAKE_OSX_ARCHITECTURES=$ARCHITECTURES" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure -j 2
+      - name: Package
+        run: cd build && cpack
+      - name: Start the packaged game
+        run: packaging/try.sh build/general-macos.zip build/screen-macos.png
+      - uses: actions/upload-artifact@v7
+        with:
+          name: general-macos
+          path: build/general-*.zip*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screen-macos
+          path: build/screen-*.png
+
+  release:
+    name: Draft of a release
+    if: github.ref_type == 'tag'
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: general-*
+          merge-multiple: true
+          path: packages
+      - run: gh release create "$GITHUB_REF_NAME" packages/* --draft --title "General ${GITHUB_REF_NAME#v}" --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

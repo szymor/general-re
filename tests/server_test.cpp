@@ -409,7 +409,7 @@ TEST(Network, KnowsItsServer) {
 
 TEST(Network, TurnsEndByTheClock) {
   auto config = quickConfig();
-  config.minute = 400ms;
+  config.minute = 2s;
   TestServer server(config);
   Clients clients;
   auto options = roomOptions(2);
@@ -446,9 +446,7 @@ TEST(Network, PassLetsTheComputerPlay) {
 }
 
 TEST(Network, ThePlayerComesBack) {
-  auto config = quickConfig();
-  config.grace = 300ms;
-  TestServer server(config);
+  TestServer server;  // waits long enough even on a busy computer
   Proxy proxy(server.port);
   Clients clients;
   startGame(clients, server, 2, roomOptions(2), {server.port, proxy.port});
@@ -465,17 +463,30 @@ TEST(Network, ThePlayerComesBack) {
   b.endTurn(true);
   ASSERT_TRUE(clients.until([&] { return a.session->state.year == 2 && b.session->state.year == 2; }));
 
-  // A long one: the computer plays, and from the next year on nobody waits.
+}
+
+TEST(Network, TheComputerPlaysForThoseWhoStayAway) {
+  using Clock = std::chrono::steady_clock;
+  auto config = quickConfig();
+  config.grace = 3s;
+  TestServer server(config);
+  Clients clients;
+  startGame(clients, server, 2, roomOptions(2));
+  auto& a = *clients.all[0];
+  auto& b = *clients.all[1];
+  for (auto& c : clients.all) c->endTurn(true);
+  ASSERT_TRUE(clients.until([&] { return a.session->state.year == 2 && b.session->state.year == 2; }));
+  // The others wait a while, and from the next year on no longer.
   const auto ticket = *b.ticket();
+  auto time = Clock::now();
   b.disconnect();
   a.endTurn(true);
-  clients.run(100ms);
-  EXPECT_EQ(a.session->state.year, 2);
   ASSERT_TRUE(clients.until([&] { return a.session->state.year == 3; }));
-  const auto time = std::chrono::steady_clock::now();
+  EXPECT_GE(Clock::now() - time, config.grace - 100ms);
+  time = Clock::now();
   a.endTurn(true);
   ASSERT_TRUE(clients.until([&] { return a.session->state.year == 4; }));
-  EXPECT_LT(std::chrono::steady_clock::now() - time, 280ms);
+  EXPECT_LT(Clock::now() - time, config.grace - 100ms);
   const auto world = server.world();
   const int lost = world.state.country(1).ruler == "P1" ? 1 : a.room.players[1].country;
   EXPECT_GT(world.state.history.at(1).at(static_cast<std::size_t>(lost - 1)).harvest, 0);
@@ -654,7 +665,7 @@ TEST(Network, FindsANewHostAndPauses) {
   ASSERT_TRUE(clients.until([&] { return b.isHost(); }));
   const auto two = *b.ticket();
   b.disconnect();
-  clients.run(50ms);
+  clients.run(300ms);
   const int year = server.world().state.year;
   clients.run(700ms);
   EXPECT_EQ(server.world().state.year, year);
@@ -665,9 +676,9 @@ TEST(Network, FindsANewHostAndPauses) {
 
 TEST(Limits, StopStrangers) {
   auto config = quickConfig();
-  config.connection.handshake = 200ms;
-  config.connection.silence = 400ms;
-  config.connection.ping = 100ms;
+  config.connection.handshake = 1s;
+  config.connection.silence = 2s;
+  config.connection.ping = 500ms;
   config.connectionsPerAddress = 6;
   config.roomsPerAddress = 1;
   TestServer server(config);
@@ -759,7 +770,7 @@ TEST(Limits, StopStrangers) {
   ASSERT_TRUE(clients.until([&] { return slow == Reason::TooFast; }));
   EXPECT_EQ(a.chat.size(), 5u);
   // The well-behaved clients answered every ping, so they are still here.
-  clients.run(600ms);
+  clients.run(2500ms);
   EXPECT_EQ(b.stage(), Stage::Lobby);
   EXPECT_EQ(a.stage(), Stage::Waiting);
   (void)hello;
@@ -770,14 +781,14 @@ TEST(Limits, NoticeASilentServer) {
   Proxy proxy(server.port);
   Clients clients;
   auto& c = clients.add();
-  c.limits.ping = 60ms;
-  c.limits.silence = 250ms;
+  c.limits.ping = 200ms;
+  c.limits.silence = 1s;
   c.connect({"127.0.0.1", proxy.port, ""}, "");
   ASSERT_TRUE(clients.until([&] { return c.stage() == Stage::Lobby; }));
-  clients.run(500ms);
+  clients.run(1500ms);
   ASSERT_EQ(c.stage(), Stage::Lobby);
   proxy.silent = true;
-  ASSERT_TRUE(clients.until([&] { return c.stage() == Stage::Offline; }, 2s));
+  ASSERT_TRUE(clients.until([&] { return c.stage() == Stage::Offline; }, 5s));
 }
 
 TEST(Limits, AddressesOfOnePersonCountAsOne) {

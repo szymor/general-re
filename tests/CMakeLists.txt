@@ -2,7 +2,8 @@ find_package(GTest QUIET)
 if(NOT GTest_FOUND)
   include(FetchContent)
   set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-  FetchContent_Declare(googletest URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.zip)
+  FetchContent_Declare(googletest URL https://github.com/google/googletest/releases/download/v1.17.0/googletest-1.17.0.tar.gz
+    URL_HASH SHA256=65fab701d9829d38cb77c14acdc431d2108bfdbf8979e40eb8ae567edf10b27c)
   FetchContent_MakeAvailable(googletest)
 endif()
 include(GoogleTest)
@@ -25,6 +26,7 @@ target_link_libraries(client_tests PRIVATE general_client_core general_warnings 
 target_compile_definitions(client_tests PRIVATE CLIENT_SOURCE="${PROJECT_SOURCE_DIR}/client")
 gtest_discover_tests(client_tests)
 
+add_test(NAME assets.origin COMMAND ${CMAKE_COMMAND} -DSOURCE=${PROJECT_SOURCE_DIR} -P ${PROJECT_SOURCE_DIR}/cmake/check_assets.cmake)
 add_test(NAME cli.play COMMAND general_cli --games 4 --countries 4 --ai standard,advanced)
 add_test(NAME cli.usage COMMAND general_cli --width 10)
 set_tests_properties(cli.usage PROPERTIES WILL_FAIL ON)

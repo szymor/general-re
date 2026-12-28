@@ -93,6 +93,7 @@ Each stage ends with something you can check. **Gate** means I stop for your app
 ### Stage 7: CI and release
 - Build and test on all three systems, then package the client for each and the server for Linux.
 - CI must pass a check that every file in `assets/` is listed in `ASSETS.md`.
+- **Started** on 2026-12-28: `.github/workflows/build.yml` and `packaging/` are written. The Linux packages were built, tested and started in Debian 12. The workflow has not run on GitHub yet, and nothing has been built on Windows or macOS.
 - Signing for Windows and macOS needs paid certificates; without them users see security warnings. Your decision then.
 
 ## 5. Network changes
