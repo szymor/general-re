@@ -538,7 +538,8 @@ class ScienceTab : public TabPage {
 public:
   ScienceTab(wxWindow* parent, GamePage& game) : TabPage(parent, game) {
     static const char* const kKeys[] = {"urban", "demographic", "agrarian", "financial", "military", "scientific"};
-    static const wxColour kInks[] = {{150, 90, 40}, {200, 60, 90}, {50, 140, 40}, {190, 150, 10}, {170, 30, 30}, {40, 80, 180}};
+    // The hues of the original: blue, red, green, yellow, black and orange.
+    static const wxColour kInks[] = {{20, 20, 255}, {255, 20, 20}, {0, 145, 0}, {245, 235, 0}, {50, 50, 50}, {255, 128, 0}};
     auto* all = new wxBoxSizer(wxVERTICAL);
     auto* grid = new wxGridSizer(2, FromDIP(kGap), FromDIP(kGap));
     for (int k = 0; k < kSciences; ++k) {

@@ -380,9 +380,9 @@ void Meter::draw(wxDC& dc, wxGraphicsContext& gc) {
   const auto height = [&](int percent) { return (size.y - 2) * std::clamp(percent, 0, 100) / 100.0; };
   const double now = height(now_), later = std::max(now, height(later_));
   gc.SetPen(*wxTRANSPARENT_PEN);
-  gc.SetBrush(wxColour(ink_.Red(), ink_.Green(), ink_.Blue(), 60));
+  gc.SetBrush(wxColour(ink_.Red(), ink_.Green(), ink_.Blue(), 70));
   gc.DrawRectangle(1, size.y - 1 - later, size.x - 2, later - now);
-  gc.SetBrush(wxColour(ink_.Red(), ink_.Green(), ink_.Blue(), 150));
+  gc.SetBrush(wxColour(ink_.Red(), ink_.Green(), ink_.Blue(), 145));
   gc.DrawRectangle(1, size.y - 1 - now, size.x - 2, now);
   gc.Flush();
   dc.SetFont(font(this, 0.95, true));
