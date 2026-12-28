@@ -5,6 +5,7 @@
 #include "client/core/network.h"
 #include "client/core/records.h"
 #include "client/core/session.h"
+#include "client/ui/music.h"
 #include "client/ui/theme.h"
 
 namespace general::ui {
@@ -17,6 +18,7 @@ public:
   Settings settings;
   HallOfFame hall;
   ScriptLibrary library;
+  Music music;
   std::shared_ptr<Session> session;  // in a network game, the client's
 
   void showStart();
@@ -39,6 +41,7 @@ public:
   bool canContinue() const;
   void leaveGame();
   void applySettings();
+  void applyMusic();
   // Playing over a network. `network` exists from the connection page until leaveNetwork().
   std::unique_ptr<NetworkClient> network;
   std::string chatDraft;  // survives a change of page
@@ -57,6 +60,7 @@ public:
   Rules rules() const;
 
   static std::string dataPath(const std::string& name);
+  static std::vector<std::string> musicFolders();  // the player's own first
 
 private:
   void showPage(wxWindow* page);

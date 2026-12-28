@@ -85,6 +85,7 @@ public:
   int value() const { return value_; }
   void set(int value);
   void setRange(int low, int high);
+  void onChange(std::function<void()> changed) { changed_ = std::move(changed); }
 
 private:
   void draw(wxDC& dc, wxGraphicsContext& gc) override;

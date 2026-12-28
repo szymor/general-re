@@ -7,6 +7,7 @@
 
 #include <algorithm>
 
+#include "client/core/files.h"
 #include "client/core/orders.h"
 #include "client/core/texts.h"
 #include "client/ui/game_pages.h"
@@ -22,7 +23,7 @@ std::string MainFrame::dataPath(const std::string& name) {
   return u(folder + wxFileName::GetPathSeparator() + w(name));
 }
 
-MainFrame::MainFrame() : settings(dataPath("settings.txt")), hall(dataPath("hall-of-fame.txt")) {
+MainFrame::MainFrame() : settings(dataPath("settings.txt")), hall(dataPath("hall-of-fame.txt")), music(musicFiles(musicFolders())) {
   SetBackgroundStyle(wxBG_STYLE_PAINT);
   Create(nullptr, wxID_ANY, "");
   try {
@@ -69,9 +70,18 @@ MainFrame::MainFrame() : settings(dataPath("settings.txt")), hall(dataPath("hall
     focusLater_ = false;
     page_->SetFocus();
   });
+  applyMusic();
   showStart();
   Centre();
 }
+
+std::vector<std::string> MainFrame::musicFolders() {
+  const auto& paths = wxStandardPaths::Get();
+  const auto slash = wxFileName::GetPathSeparator();
+  return {dataPath("music"), u(wxFileName(paths.GetExecutablePath()).GetPath() + slash + "music"), u(paths.GetResourcesDir() + slash + "music")};
+}
+
+void MainFrame::applyMusic() { music.set(settings.flag("music", true), std::clamp(settings.number("music_volume", 50), 0, 100)); }
 
 void MainFrame::applySettings() {
   Texts::get().use(settings.text("language", "en"));

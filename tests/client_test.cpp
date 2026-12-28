@@ -326,3 +326,17 @@ TEST(Settings, SurviveARestart) {
   EXPECT_EQ(again.text("folder", ""), "C:\\new\\игры");
   EXPECT_EQ(again.number("width", 0), 1234);
 }
+
+TEST(Music, PlayersOwnFilesReplaceTheGames) {
+  TemporaryFile own("-own"), games("-games");
+  const std::vector<std::string> folders{own.path.string(), games.path.string()};
+  EXPECT_TRUE(musicFiles(folders).empty());
+  std::filesystem::create_directory(games.path);
+  for (const char* name : {"2.ogg", "1.ogg", "readme.txt"}) writeFile((games.path / name).string(), "x");
+  EXPECT_EQ(musicFiles(folders), (std::vector<std::string>{(games.path / "1.ogg").string(), (games.path / "2.ogg").string()}));
+  std::filesystem::create_directory(own.path);
+  EXPECT_EQ(musicFiles(folders).size(), 2u);
+  writeFile((own.path / "Mine.OGG").string(), "x");
+  EXPECT_EQ(musicFiles(folders), std::vector<std::string>{(own.path / "Mine.OGG").string()});
+  for (const auto& folder : {own.path, games.path}) std::filesystem::remove_all(folder);
+}

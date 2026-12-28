@@ -134,6 +134,31 @@ OptionsPage::OptionsPage(MainFrame& frame, std::function<void()> back) : Page(&f
   toggle(general, "remember_tab", false);
   toggle(general, "skip_ready", true);
   toggle(general, "save_on_exit", false);
+  if (Music::available()) {
+    auto* row = new wxBoxSizer(wxHORIZONTAL);
+    auto* on = new Toggle(general, tr("option.music"), settings.flag("music", true));
+    row->Add(on, 0, wxALIGN_CENTRE_VERTICAL | wxRIGHT, FromDIP(16));
+    row->Add(new Label(general, tr("option.volume")), 0, wxALIGN_CENTRE_VERTICAL | wxRIGHT, FromDIP(8));
+    auto* volume = new Slider(general, 0, 100, std::clamp(settings.number("music_volume", 50), 0, 100), {});
+    volume->SetMinSize(FromDIP(wxSize(200, 24)));
+    volume->Enable(on->on());
+    row->Add(volume, 0, wxALIGN_CENTRE_VERTICAL);
+    on->onChange([this, on, volume] {
+      frame_.settings.set("music", on->on());
+      volume->Enable(on->on());
+      frame_.applyMusic();
+    });
+    volume->onChange([this, volume] {
+      frame_.settings.set("music_volume", volume->value());
+      frame_.applyMusic();
+    });
+    general->body()->Add(row, 0, wxEXPAND | wxTOP, FromDIP(4));
+    auto* own = new Label(general, "", 0.95);
+    own->set(tr("option.music.text", MainFrame::dataPath("music")), colour::quiet);
+    own->wrap();
+    own->SetMinSize(FromDIP(wxSize(-1, 38)));
+    general->body()->Add(own, 0, wxEXPAND | wxLEFT, FromDIP(8));
+  }
   all->Add(general, 0, wxEXPAND | wxALL, FromDIP(12));
 
   auto* rules = new Card(this, tr("options.rules"));

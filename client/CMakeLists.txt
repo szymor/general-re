@@ -44,7 +44,7 @@ add_custom_command(OUTPUT ${EMBEDDED_PICTURES}
   DEPENDS ${PICTURES} ${PROJECT_SOURCE_DIR}/cmake/embed.cmake VERBATIM)
 
 add_executable(general WIN32 MACOSX_BUNDLE
-  ui/frame.cpp ui/game_page.cpp ui/main.cpp ui/network_pages.cpp ui/other_pages.cpp ui/start_pages.cpp ui/theme.cpp ui/war_tabs.cpp ui/widgets.cpp
+  ui/frame.cpp ui/game_page.cpp ui/main.cpp ui/music.cpp ui/network_pages.cpp ui/other_pages.cpp ui/start_pages.cpp ui/theme.cpp ui/war_tabs.cpp ui/widgets.cpp
   ${EMBEDDED_PICTURES})
 target_compile_definitions(general PRIVATE GENERAL_VERSION="${PROJECT_VERSION}")
 if(TARGET wxWidgets::wxWidgets)
@@ -54,3 +54,26 @@ else()
   target_link_libraries(general PRIVATE ${wxWidgets_LIBRARIES})
 endif()
 target_link_libraries(general PRIVATE general_client_core general_warnings)
+
+# Music lies beside the program, because it is too large to compile in.
+file(GLOB MUSIC CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/assets/music/*.ogg)
+if(APPLE)
+  target_sources(general PRIVATE ${MUSIC})
+  set_source_files_properties(${MUSIC} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/music)
+else()
+  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/music.stamp
+    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:general>/music
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${MUSIC} $<TARGET_FILE_DIR:general>/music
+    COMMAND ${CMAKE_COMMAND} -E touch ${CMAKE_CURRENT_BINARY_DIR}/music.stamp
+    DEPENDS ${MUSIC} VERBATIM)
+  add_custom_target(general_music ALL DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/music.stamp)
+  add_dependencies(general general_music)
+endif()
+find_package(SDL3 QUIET)
+find_package(SDL3_mixer QUIET)
+if(TARGET SDL3::SDL3 AND TARGET SDL3_mixer::SDL3_mixer)
+  target_link_libraries(general PRIVATE SDL3_mixer::SDL3_mixer SDL3::SDL3)
+  target_compile_definitions(general PRIVATE GENERAL_HAS_SOUND)
+else()
+  message(WARNING "SDL3_mixer was not found; the game will have no music")
+endif()
