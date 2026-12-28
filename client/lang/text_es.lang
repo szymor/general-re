@@ -321,6 +321,7 @@ over.draw = Empate
 over.draw.text = La partida ha durado {0} años y nadie ha ganado.
 over.year = Batallas en el año {0}
 over.menu = Al menú
+over.back = ¡Volveré!
 over.fallen = {0}, tu país ({1}) ha sido destruido.\n\nHAS PERDIDO
 
 ask.sow = No has sembrado nada, así que no habrá cosecha.\n\n¿Terminar el turno de todos modos?

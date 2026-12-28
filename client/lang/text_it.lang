@@ -321,6 +321,7 @@ over.draw = Parità
 over.draw.text = La partita è durata {0} anni e nessuno ha vinto.
 over.year = Battaglie nell’anno {0}
 over.menu = Al menu
+over.back = Tornerò!
 over.fallen = {0}, il tuo paese ({1}) è distrutto.\n\nHAI PERSO
 
 ask.sow = Non hai seminato nulla, quindi non ci sarà raccolto.\n\nTerminare il turno lo stesso?

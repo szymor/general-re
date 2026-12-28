@@ -82,7 +82,15 @@ void Label::draw(wxDC& dc, wxGraphicsContext& gc) {
     gc.Flush();
   }
   dc.SetTextForeground(IsEnabled() ? ink_ : colour::quiet);
-  const auto lines = wrap_ ? wrapText(dc, text_, size.x) : wxSplit(text_, '\n', '\0');
+  auto lines = wrap_ ? wrapText(dc, text_, size.x) : wxSplit(text_, '\n', '\0');
+  const auto fits = [&] {
+    return dc.GetCharHeight() * static_cast<int>(lines.size()) <= size.y &&
+           std::all_of(lines.begin(), lines.end(), [&](const wxString& line) { return dc.GetTextExtent(line).x <= size.x; });
+  };
+  for (double scale = 0.94; fit_ && scale > 0.4 && !fits(); scale -= 0.06) {
+    dc.SetFont(GetFont().Scaled(static_cast<float>(scale)));
+    lines = wrapText(dc, text_, size.x);
+  }
   const int height = dc.GetCharHeight();
   int y = wrap_ && !middle_ ? 0 : std::max(0, (size.y - height * static_cast<int>(lines.size())) / 2);
   const int margin = framed_ ? FromDIP(6) : 0;
@@ -91,6 +99,20 @@ void Label::draw(wxDC& dc, wxGraphicsContext& gc) {
     dc.DrawText(line, align_ == Align::Left ? margin : align_ == Align::Right ? size.x - width - margin : (size.x - width) / 2, y);
     y += height;
   }
+}
+
+void Emblem::draw(wxDC& dc, wxGraphicsContext&) {
+  const auto size = GetClientSize();
+  if (!image_.IsOk() || size.x <= 0 || size.y <= 0) return;
+  if (size_ != size) {
+    const double screen = GetContentScaleFactor();
+    const double scale = std::min(size.x * screen / image_.GetWidth(), size.y * screen / image_.GetHeight());
+    bitmap_ = wxBitmap(image_.Scale(std::max(1, static_cast<int>(image_.GetWidth() * scale)), std::max(1, static_cast<int>(image_.GetHeight() * scale)), wxIMAGE_QUALITY_HIGH),
+                       wxBITMAP_SCREEN_DEPTH, screen);
+    size_ = size;
+  }
+  const auto shown = bitmap_.GetLogicalSize();
+  dc.DrawBitmap(bitmap_, static_cast<int>((size.x - shown.x) / 2), static_cast<int>((size.y - shown.y) / 2), true);
 }
 
 // --- Button ---

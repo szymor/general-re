@@ -321,6 +321,7 @@ over.draw = It's a draw
 over.draw.text = The game has lasted {0} years and nobody has won.
 over.year = Battles in year {0}
 over.menu = To the menu
+over.back = I'll be back!
 over.fallen = {0}, {1} is destroyed.\n\nYOU LOSE
 
 ask.sow = You have not sown any grain, so there will be no harvest.\n\nEnd the turn anyway?

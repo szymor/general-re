@@ -32,6 +32,8 @@ public:
   void wrap() { wrap_ = true; }
   void framed() { framed_ = true; }
   void middle() { middle_ = true; }  // in the middle of its height
+  // Wraps, and uses smaller letters where the text would not fit otherwise.
+  void fit() { wrap_ = middle_ = fit_ = true; }
 
 private:
   void draw(wxDC& dc, wxGraphicsContext& gc) override;
@@ -39,7 +41,19 @@ private:
   wxString text_;
   wxColour ink_ = colour::ink;
   Align align_;
-  bool wrap_ = false, framed_ = false, middle_ = false;
+  bool wrap_ = false, framed_ = false, middle_ = false, fit_ = false;
+};
+
+// A picture from assets/, as large as its place allows.
+class Emblem : public Control {
+public:
+  Emblem(wxWindow* parent, const std::string& name) : Control(parent), image_(embeddedPicture(name)) {}
+
+private:
+  void draw(wxDC& dc, wxGraphicsContext& gc) override;
+  wxImage image_;
+  wxBitmap bitmap_;  // fits size_
+  wxSize size_;
 };
 
 class Button : public Control {

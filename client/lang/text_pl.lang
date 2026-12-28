@@ -321,6 +321,7 @@ over.draw = Remis
 over.draw.text = Gra trwała {0} lat i nikt nie zwyciężył.
 over.year = Bitwy w roku {0}
 over.menu = Do menu
+over.back = Jeszcze wrócę!
 over.fallen = {0}, twój kraj ({1}) został zniszczony.\n\nPRZEGRYWASZ
 
 ask.sow = Nie zasiano zboża, więc nie będzie żniw.\n\nCzy mimo to zakończyć turę?

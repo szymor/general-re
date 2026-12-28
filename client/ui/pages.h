@@ -105,13 +105,34 @@ public:
   explicit GameOptionsDialog(MainFrame& frame);
 };
 
+// The end of a game for somebody: red with a skull or blue with a knight, as in the original.
+class ResultPage : public Page {
+public:
+  enum class Mood { Calm, Defeat, Victory };
+  explicit ResultPage(MainFrame& frame, Mood mood);
+  void background(wxDC& dc, const wxPoint& offset, const wxSize& size) override;
+
+protected:
+  struct Words {
+    std::string text;
+    double size;
+    wxColour ink;
+    int share;  // of the height
+  };
+  // The picture and next to it the words.
+  wxSizer* result(const std::vector<Words>& words);
+  // All battles of the last year, and those in `battles` described. `viewer`: whose are marked, or 0.
+  wxSizer* lastBattlesView(const std::shared_ptr<Session>& session, int viewer, const std::vector<Battle>& battles);
+  Mood mood_;
+};
+
 // For a player whose country has fallen while the game goes on for others.
-class FallenPage : public Page {
+class FallenPage : public ResultPage {
 public:
   FallenPage(MainFrame& frame, int country, std::function<void()> next);
 };
 
-class GameOverPage : public Page {
+class GameOverPage : public ResultPage {
 public:
   explicit GameOverPage(MainFrame& frame);
 };

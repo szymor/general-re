@@ -321,6 +321,7 @@ over.draw = Berabere
 over.draw.text = Oyun {0} yıl sürdü ve kazanan olmadı.
 over.year = Savaşlar, yıl {0}
 over.menu = Menüye
+over.back = Geri döneceğim!
 over.fallen = {0}, ülkeniz ({1}) yok edildi.\n\nKAYBETTİNİZ
 
 ask.sow = Hiç tahıl ekmediniz, bu yüzden hasat olmayacak.\n\nTur yine de bitsin mi?

@@ -35,8 +35,8 @@ if(NOT wxWidgets_FOUND)
 endif()
 
 set(PICTURES)
-foreach(picture cards.jpg map.jpg title.jpg title_cs.png title_en.png title_fr.png title_it.png
-        title_pl.png title_ru.png)
+foreach(picture cards.jpg defeat.png map.jpg title.jpg title_cs.png title_en.png title_fr.png title_it.png
+        title_pl.png title_ru.png victory.png)
   list(APPEND PICTURES ${PROJECT_SOURCE_DIR}/assets/${picture})
 endforeach()
 # The names of enum Icon in ui/theme.h.

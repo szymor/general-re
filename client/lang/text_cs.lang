@@ -321,6 +321,7 @@ over.draw = Remíza
 over.draw.text = Hra trvala {0} let a nikdo nezvítězil.
 over.year = Bitvy v roce {0}
 over.menu = Do nabídky
+over.back = Ještě se vrátím!
 over.fallen = {0}, vaše země ({1}) je zničena.\n\nPROHRÁLI JSTE
 
 ask.sow = Nic jste nezaseli, takže nebude žádná úroda.\n\nPřesto ukončit tah?

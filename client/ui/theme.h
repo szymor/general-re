@@ -68,6 +68,9 @@ private:
   wxBoxSizer* body_;
 };
 
+// A page's background from top to bottom.
+void paintSky(wxDC& dc, const wxWindow* page, const wxPoint& offset, const wxSize& size, const wxColour& top = colour::skyTop, const wxColour& bottom = colour::skyBottom);
+
 // Paints what lies behind a control: the sheet of a card or the sky of a page.
 void paintBehind(wxDC& dc, wxWindow* window);
 

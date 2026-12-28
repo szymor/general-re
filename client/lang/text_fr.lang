@@ -321,6 +321,7 @@ over.draw = Match nul
 over.draw.text = La partie a duré {0} ans et personne n’a gagné.
 over.year = Batailles de l’année {0}
 over.menu = Au menu
+over.back = Je reviendrai !
 over.fallen = {0}, votre pays ({1}) est détruit.\n\nVOUS AVEZ PERDU
 
 ask.sow = Vous n’avez rien semé, il n’y aura donc pas de récolte.\n\nTerminer le tour quand même ?

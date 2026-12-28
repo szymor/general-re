@@ -321,6 +321,7 @@ over.draw = Unentschieden
 over.draw.text = Das Spiel hat {0} Jahre gedauert, und niemand hat gewonnen.
 over.year = Schlachten im Jahr {0}
 over.menu = Zum Menü
+over.back = Ich komme wieder!
 over.fallen = {0}, dein Land ({1}) ist zerstört.\n\nDU HAST VERLOREN
 
 ask.sow = Du hast kein Getreide gesät, also wird es keine Ernte geben.\n\nZug trotzdem beenden?

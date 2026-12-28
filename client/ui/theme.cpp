@@ -20,20 +20,16 @@ std::map<std::string, std::string> embeddedPictures();  // made by CMake from as
 }
 
 namespace general::ui {
-namespace {
-
-void paintSky(wxDC& dc, const wxWindow* page, const wxPoint& offset, const wxSize& size) {
+void paintSky(wxDC& dc, const wxWindow* page, const wxPoint& offset, const wxSize& size, const wxColour& top, const wxColour& bottom) {
   const int height = std::max(1, page->GetClientSize().y);
   for (int y = 0; y < size.y; ++y) {
     const double t = std::clamp(static_cast<double>(y + offset.y) / height, 0.0, 1.0);
     const auto mix = [&](unsigned char a, unsigned char b) { return static_cast<unsigned char>(a + (b - a) * t); };
-    dc.SetPen(wxColour(mix(colour::skyTop.Red(), colour::skyBottom.Red()), mix(colour::skyTop.Green(), colour::skyBottom.Green()),
-                       mix(colour::skyTop.Blue(), colour::skyBottom.Blue())));
+    dc.SetPen(wxColour(mix(top.Red(), bottom.Red()), mix(top.Green(), bottom.Green()),
+                       mix(top.Blue(), bottom.Blue())));
     dc.DrawLine(0, y, size.x, y);
   }
 }
-
-}  // namespace
 
 wxFont font(const wxWindow* window, double size, bool bold) {
   auto f = wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT);
