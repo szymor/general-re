@@ -1,6 +1,6 @@
 # The languages are compiled in, so that they are always found.
 set(LANGUAGE_FILES)
-foreach(language en pl ru)
+foreach(language de en es pl pt ru uk)
   foreach(part battle text help)
     list(APPEND LANGUAGE_FILES ${CMAKE_CURRENT_SOURCE_DIR}/lang/${part}_${language}.lang)
   endforeach()
