@@ -2,13 +2,27 @@
 
 One server can hold many games. Players only connect to it, so nobody needs to change a router at home. The server itself needs an address that players can reach, for example a rented virtual server (VPS). IPv4, IPv6 or both will do.
 
-These steps are for Linux with systemd. The server has been built and tested only on Arch Linux.
+These steps are for Linux with systemd, on a 64-bit PC processor.
 
-## 1. Build
+## 1. Install
 
-Needs CMake 3.24, a C++20 compiler, Ninja, Lua 5.4 and OpenSSL 3 or newer, with development files. CMake downloads Asio (only its source, checked against a known checksum).
+There are two ways. Both put the program into `/usr/local/bin` and the service file into `/usr/local/lib/systemd/system`.
 
-- Debian, Ubuntu (package names not tried): `sudo apt install cmake ninja-build g++ git liblua5.4-dev libssl-dev`
+### The ready package
+
+`general-server-linux-x86_64.tar.gz` runs on systems with glibc 2.36 or newer, for example Debian 12 and Ubuntu 23.04 or later (`ldd --version` shows the number). It contains OpenSSL, so updates of the system do not reach it: install a new package from time to time.
+
+Copy it to the server and unpack it there:
+
+```bash
+sudo tar -xzf general-server-linux-x86_64.tar.gz -C /usr/local --strip-components=1 --no-same-owner --no-overwrite-dir
+```
+
+### Build it on the server
+
+It then uses the system's OpenSSL and gets its updates. Needs CMake 3.24, a C++20 compiler, Ninja, Lua 5.4 and OpenSSL 3 or newer, with development files. CMake downloads Asio (only its source, checked against a known checksum).
+
+- Debian 12, Ubuntu 23.04 or later: `sudo apt install cmake ninja-build g++ git liblua5.4-dev libssl-dev`
 - Arch: `sudo pacman -S cmake ninja gcc git lua54 openssl`
 
 In the folder of the source code:
@@ -21,15 +35,11 @@ cmake -B build-server -G Ninja -DGENERAL_BUILD_CLIENT=OFF -DGENERAL_BUILD_TESTS=
 cmake --build build-server
 ```
 
-You can build on another computer only if it has the same system, because the program uses the libraries installed there.
-
-## 2. Install and start
-
-This puts the program into `/usr/local/bin` and the service file into `/usr/local/lib/systemd/system`.
-
 ```bash
 sudo cmake --install build-server --component server
 ```
+
+## 2. Start
 
 ```bash
 sudo systemctl daemon-reload && sudo systemctl enable --now general-server
@@ -91,7 +101,7 @@ Restarting does no harm: running games are saved, including this year's orders, 
 |---|---|
 | Log | `journalctl -u general-server`. It contains players' addresses and events of rooms, but no conversations or passwords. The settings of your journal decide how long it is kept |
 | Backup | The folder `/var/lib/general`. `key.pem` is the server's identity: whoever has it can pretend to be your server, and without it players are warned about a changed key. `room-*.save` are the games |
-| Updates | Build and install again, then restart. Players need the same version of the protocol; the program tells them if it differs. If a new version cannot read a saved game, it says so in the log and leaves the file alone |
+| Updates | Install the new package or build again, then restart. Players need the same version of the protocol; the program tells them if it differs. If a new version cannot read a saved game, it says so in the log and leaves the file alone |
 | Old games | Removed when nobody has connected for 14 days; finished ones after an hour without players |
 | Removing | `sudo systemctl disable --now general-server`, then delete the program, the service file and `/var/lib/general` |
 
