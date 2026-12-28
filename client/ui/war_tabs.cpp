@@ -20,90 +20,96 @@ Icon attitudeFace(int attitude) {
 class BordersTab : public TabPage {
 public:
   BordersTab(wxWindow* parent, GamePage& game) : TabPage(parent, game) {
-    auto* all = new wxBoxSizer(wxVERTICAL);
-    auto* top = new wxBoxSizer(wxHORIZONTAL);
+    auto* all = new wxBoxSizer(wxHORIZONTAL);
+    auto* left = new wxBoxSizer(wxVERTICAL);
     auto* list = new Card(this, tr("borders.countries"));
     countries_ = new Table(list, {{tr("column.country"), 6}, {tr("column.area"), 4, true}, {tr("column.people"), 5, true}, {"", 2}, {"", 2}});
     countries_->keepSelection(false);
     list->body()->Add(countries_, 1, wxEXPAND);
-    top->Add(list, 5, wxEXPAND | wxRIGHT, FromDIP(kGap));
+    left->Add(list, 5, wxEXPAND | wxBOTTOM, FromDIP(kGap));
+    auto* staff = new Card(this, tr("borders.generals"));
+    generals_ = new Table(staff, {{tr("column.name"), 6}, {tr("column.age"), 3, true}, {tr("column.speed"), 4, true}, {tr("column.grade"), 4, true},
+                                  {tr("column.skill"), 3, true}, {tr("column.morale"), 4, true}, {tr("column.orders"), 8}, {tr("column.soldiers"), 5, true}});
+    generals_->onSelect = [this](int) { showArmy(); };
+    generals_->onMenu = [this](int row) { menu(row, true); };
+    generals_->onDouble = [this](int row, int) { menu(row, true); };
+    staff->body()->Add(generals_, 1, wxEXPAND);
+    left->Add(staff, 4, wxEXPAND | wxBOTTOM, FromDIP(kGap));
 
-    auto* middle = new wxBoxSizer(wxVERTICAL);
+    army_ = new Card(this, tr("borders.order"));
+    auto* orders = new wxBoxSizer(wxHORIZONTAL);
+    const auto button = [&](const std::string& text, const char* tip, std::function<void()> action) {
+      auto* b = new Button(army_, text, Icon::None, std::move(action), Button::Look::Small);
+      b->SetToolTip(w(tr(tip)));
+      orders->Add(b, 1, wxRIGHT, FromDIP(4));
+      return b;
+    };
+    restButton_ = button(tr("duty.2"), "duty.2.tip", [this] { order(Duty::Rest, 0); });
+    studyButton_ = button(tr("duty.3"), "duty.3.tip", [this] { order(Duty::Study, 0); });
+    defendButton_ = button(tr("borders.defend"), "duty.0.tip", [this] { order(Duty::Defend, me()); });
+    attackButton_ = button(tr("borders.attack"), "duty.1.tip", [this] { if (chosen() != nullptr) menu(generals_->selected(), false); });
+    dismiss_ = button(tr("borders.dismiss"), "borders.dismiss.tip", [this] { dismiss(); });
+    army_->body()->Add(orders, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    auto* amount = new wxBoxSizer(wxHORIZONTAL);
+    amount->Add(new Label(army_, tr("column.soldiers"), 1.0, true), 0, wxALIGN_CENTRE_VERTICAL | wxLEFT | wxRIGHT, FromDIP(4));
+    slider_ = new Slider(army_, 0, 0, 0, [this] { setSoldiers(slider_->value()); });
+    field_ = new NumberField(army_, [this] { setSoldiers(field_->value(), true); });
+    most_ = new Button(army_, tr("max"), Icon::None, [this] { setSoldiers(9'999'999); }, Button::Look::Small);
+    most_->SetToolTip(w(tr("max.tip")));
+    amount->Add(slider_, 1, wxALIGN_CENTRE_VERTICAL | wxRIGHT, FromDIP(4));
+    amount->Add(field_, 0, wxALIGN_CENTRE_VERTICAL | wxRIGHT, FromDIP(4));
+    amount->Add(most_, 0, wxALIGN_CENTRE_VERTICAL);
+    army_->body()->Add(amount, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
+    capture_ = new Label(army_, "");
+    capture_->wrap();
+    capture_->SetMinSize(FromDIP(wxSize(-1, 40)));
+    army_->body()->Add(capture_, 0, wxEXPAND);
+    left->Add(army_, 0, wxEXPAND);
+    all->Add(left, 1, wxEXPAND | wxRIGHT, FromDIP(12));
+
+    right_ = new wxBoxSizer(wxVERTICAL);
     map_ = new MapView(this);
     map_->SetToolTip(w(tr("borders.map.tip")));
-    middle->Add(map_, 1, wxEXPAND | wxBOTTOM, FromDIP(4));
+    map_->SetCursor(wxCURSOR_HAND);
+    map_->onClick = [this](int country) { clickCountry(country); };
+    right_->Add(map_, 1, wxEXPAND | wxBOTTOM, FromDIP(6));
     auto* views = new wxBoxSizer(wxHORIZONTAL);
+    home_ = new Label(this, "", 1.1, true);
+    views->Add(home_, 1, wxALIGN_CENTRE_VERTICAL);
+    names_ = new Toggle(this, tr("borders.names"), game_.frame().settings.flag("map_names", true), false, [this] {
+      game_.frame().settings.set("map_names", names_->on());
+      map_->showNames(names_->on());
+    });
+    map_->showNames(names_->on());
+    views->Add(names_, 0, wxALIGN_CENTRE_VERTICAL | wxLEFT, FromDIP(8));
     // Only Training shows more than the neighbours, as in the original.
     const bool training = state().difficulty == Difficulty::Training;
     world_ = new Toggle(this, tr("borders.world"), training && game_.frame().settings.flag("whole_world", false), false, [this] {
       game_.frame().settings.set("whole_world", world_->on());
       showMap();
     });
-    world_->Enable(training);
-    world_->SetToolTip(w(tr("borders.world.tip")));
-    names_ = new Toggle(this, tr("borders.names"), game_.frame().settings.flag("map_names", true), false, [this] {
-      game_.frame().settings.set("map_names", names_->on());
-      map_->showNames(names_->on());
-    });
-    map_->showNames(names_->on());
-    views->Add(world_, 0, wxRIGHT, FromDIP(12));
-    views->Add(names_, 0);
-    middle->Add(views, 0);
-    top->Add(middle, 5, wxEXPAND | wxRIGHT, FromDIP(kGap));
-
-    auto* battles = new Card(this, state().year == 1 ? tr("info.battles") : tr("borders.battles", state().year - 1));
-    auto* text = new TextView(battles);
-    text->setLines(battleList(game_.session(), me()));
-    battles->body()->Add(text, 1, wxEXPAND);
-    top->Add(battles, 3, wxEXPAND);
-    all->Add(top, 3, wxEXPAND | wxBOTTOM, FromDIP(kGap));
-
-    auto* bottom = new wxBoxSizer(wxHORIZONTAL);
-    auto* staff = new Card(this, tr("borders.generals"));
-    generals_ = new Table(staff, {{tr("column.name"), 6}, {tr("column.age"), 3, true}, {tr("column.speed"), 3, true}, {tr("column.grade"), 3, true},
-                                  {tr("column.skill"), 3, true}, {tr("column.morale"), 3, true}, {tr("column.orders"), 7}, {tr("column.soldiers"), 4, true}});
-    generals_->onSelect = [this](int) { showArmy(); };
-    generals_->onMenu = [this](int row) { menu(row); };
-    generals_->onDouble = [this](int row, int) { menu(row); };
-    generals_->SetToolTip(w(tr("borders.generals.tip")));
-    staff->body()->Add(generals_, 1, wxEXPAND);
-    bottom->Add(staff, 1, wxEXPAND | wxRIGHT, FromDIP(kGap));
-
-    auto* side = new wxBoxSizer(wxVERTICAL);
-    auto* army = new Card(this, tr("borders.army"));
-    army_ = new Label(army, "", 1.05, true);
-    army->body()->Add(army_, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
-    auto* amount = new wxBoxSizer(wxHORIZONTAL);
-    slider_ = new Slider(army, 0, 0, 0, [this] { setSoldiers(slider_->value()); });
-    field_ = new NumberField(army, [this] { setSoldiers(field_->value(), true); });
-    amount->Add(slider_, 1, wxALIGN_CENTRE_VERTICAL | wxRIGHT, FromDIP(4));
-    amount->Add(field_, 0, wxALIGN_CENTRE_VERTICAL);
-    army->body()->Add(amount, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
-    capture_ = new Label(army, "");
-    capture_->wrap();
-    capture_->SetMinSize(FromDIP(wxSize(-1, 42)));
-    army->body()->Add(capture_, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
-    home_ = new Label(army, "", 1.05, true);
-    army->body()->Add(home_, 0, wxEXPAND);
-    side->Add(army, 0, wxEXPAND | wxBOTTOM, FromDIP(kGap));
-    orders_ = new Button(this, tr("borders.order"), Icon::Flag, [this] { if (generals_->selected() >= 0) menu(generals_->selected()); });
-    side->Add(orders_, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
+    world_->Show(training);
+    views->Add(world_, 0, wxALIGN_CENTRE_VERTICAL | wxLEFT, FromDIP(12));
+    right_->Add(views, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    auto* wide = new wxBoxSizer(wxHORIZONTAL);
     rest_ = new Button(this, tr("borders.rest.all"), Icon::Tent, [this] {
       restAllGenerals(player());
       game_.refresh();
     });
-    side->Add(rest_, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
-    auto* graphs = new Button(this, tr("graphs"), Icon::Chart, [this] { game_.frame().showGraphs(); });
-    // Other countries' figures are secret in a real game.
-    graphs->Enable(state().difficulty == Difficulty::Training);
-    graphs->SetToolTip(w(tr("borders.graphs.tip")));
-    side->Add(graphs, 0, wxEXPAND);
-    side->SetMinSize(FromDIP(wxSize(270, -1)));
-    bottom->Add(side, 0, wxEXPAND);
-    all->Add(bottom, 2, wxEXPAND);
+    wide->Add(rest_, 1);
+    if (training) wide->Add(new Button(this, tr("graphs"), Icon::Chart, [this] { game_.frame().showGraphs(); }), 1, wxLEFT, FromDIP(4));
+    right_->Add(wide, 0, wxEXPAND);
+    all->Add(right_, 0, wxEXPAND);
     SetSizer(all);
+    // The map is square: as large as the height allows, as long as the tables have enough room.
+    Bind(wxEVT_SIZE, [this](wxSizeEvent& e) {
+      const auto size = GetClientSize();
+      right_->SetMinSize(std::clamp(size.y - FromDIP(90), FromDIP(260), std::max(FromDIP(260), size.x - FromDIP(630))), -1);
+      e.Skip();
+    });
     showMap();
   }
+  int mostWidth() const override { return 0; }
 
   void refresh() override {
     std::vector<std::vector<TableCell>> rows;
@@ -166,20 +172,49 @@ private:
     const auto& s = state();
     const bool attacks = g != nullptr && g->duty == Duty::Attack;
     const int home = soldiersAtHome(s, me()), army = attacks ? total(s.relation(me(), g->target).troops) : 0;
-    orders_->Enable(g != nullptr);
+    for (const auto& [button, duty] : {std::pair{restButton_, Duty::Rest}, {studyButton_, Duty::Study}, {defendButton_, Duty::Defend}, {attackButton_, Duty::Attack}}) {
+      button->Enable(g != nullptr);
+      button->setPressed(g != nullptr && g->duty == duty);
+    }
+    dismiss_->Enable(g != nullptr);
     slider_->Enable(attacks);
     field_->Enable(attacks);
+    most_->Enable(attacks);
     slider_->setRange(0, attacks ? home + army : 0);
     slider_->set(army);
     if (!typing) field_->set(army);
     home_->set(tr("borders.home", home), home == 0 ? colour::bad : colour::good);
-    if (attacks) {
-      army_->set(tr("borders.against", countryName(s, g->target)));
-      capture_->set(army > 0 ? tr("borders.capture", cellsCaptured(g->speed, army)) : tr("borders.empty"), army > 0 ? colour::ink : colour::bad);
-    } else {
-      army_->set(g == nullptr ? "–" : generalName(s, slots_[static_cast<std::size_t>(generals_->selected())]));
-      capture_->set(tr(g == nullptr ? "borders.hire" : "borders.not.attacking"), colour::quiet);
-    }
+    const auto name = g == nullptr ? std::string() : generalName(s, slots_[static_cast<std::size_t>(generals_->selected())]);
+    army_->setTitle(g == nullptr ? tr("borders.order") : attacks ? name + ": " + tr("duty.on", countryName(s, g->target)) : tr("borders.order.for", name));
+    if (attacks) capture_->set(army > 0 ? tr("borders.capture", cellsCaptured(g->speed, army)) : tr("borders.empty"), army > 0 ? colour::ink : colour::bad);
+    else capture_->set(tr(g == nullptr ? "borders.hire" : "borders.not.attacking"), colour::quiet);
+  }
+
+  void order(Duty duty, int target) {
+    if (chosen() == nullptr) return;
+    orderGeneral(player(), slots_[static_cast<std::size_t>(generals_->selected())], duty, target);
+    game_.refresh();
+  }
+
+  void dismiss() {
+    if (chosen() == nullptr) return;
+    const int slot = slots_[static_cast<std::size_t>(generals_->selected())];
+    if (!ask(this, tr("ask.dismiss", generalName(state(), slot)))) return;
+    dismissGeneral(player(), slot);
+    game_.refresh();
+  }
+
+  // Sends the chosen general against a neighbour, or lets him defend his own country.
+  void clickCountry(int country) {
+    const auto* g = chosen();
+    if (g == nullptr) return;
+    if (country == me()) return order(Duty::Defend, me());
+    if (!state().relation(me(), country).neighbour) return;
+    if (g->duty == Duty::Attack && g->target == country) return;
+    // Another general may already be there, and would lose his army.
+    const int other = state().relation(me(), country).general;
+    if (other != 0 && !ask(this, tr("ask.replace", generalName(state(), other), countryName(state(), country)))) return;
+    order(Duty::Attack, country);
   }
 
   void setSoldiers(int n, bool typing = false) {
@@ -195,42 +230,43 @@ private:
     }
   }
 
-  void menu(int row) {
+  // All orders for a general, or only the countries he can attack.
+  void menu(int row, bool whole) {
     if (row >= static_cast<int>(slots_.size())) return game_.go(4);
-    const int slot = slots_[static_cast<std::size_t>(row)];
     wxMenu menu;
     enum { Rest = 1, Study, Defend, Dismiss, On = 100 };
-    menu.Append(Rest, w(tr("duty.2")));
-    menu.Append(Study, w(tr("duty.3")));
-    menu.Append(Defend, w(tr("duty.0")));
-    menu.AppendSeparator();
+    if (whole) {
+      menu.Append(Rest, w(tr("duty.2")));
+      menu.Append(Study, w(tr("duty.3")));
+      menu.Append(Defend, w(tr("duty.0")));
+      menu.AppendSeparator();
+    }
     for (int c = 1; c <= state().countryCount; ++c)
       if (c != me() && state().relation(me(), c).neighbour) menu.Append(On + c, w(tr("duty.on", countryName(state(), c))));
-    menu.AppendSeparator();
-    menu.Append(Dismiss, w(tr("borders.dismiss")));
+    if (whole) {
+      menu.AppendSeparator();
+      menu.Append(Dismiss, w(tr("borders.dismiss")));
+    }
     const int choice = [&] {
       const ModalScope open;
       return GetPopupMenuSelectionFromUser(menu);
     }();
     if (choice == wxID_NONE) return;
-    if (choice == Dismiss) {
-      if (!ask(this, tr("ask.dismiss", generalName(state(), slot)))) return;
-      dismissGeneral(player(), slot);
-    } else if (choice > On) {
-      orderGeneral(player(), slot, Duty::Attack, choice - On);
-    } else {
-      orderGeneral(player(), slot, choice == Rest ? Duty::Rest : choice == Study ? Duty::Study : Duty::Defend, choice == Defend ? me() : 0);
-    }
-    game_.refresh();
+    if (choice == Dismiss) dismiss();
+    else if (choice > On) clickCountry(choice - On);
+    else if (choice == Defend) order(Duty::Defend, me());
+    else order(choice == Rest ? Duty::Rest : Duty::Study, 0);
   }
 
   Table *countries_, *generals_;
   MapView* map_;
   Toggle *world_, *names_;
-  Label *army_, *capture_, *home_;
+  Card* army_;
+  Label *capture_, *home_;
+  wxSizer* right_;
   Slider* slider_;
   NumberField* field_;
-  Button *orders_, *rest_;
+  Button *restButton_, *studyButton_, *defendButton_, *attackButton_, *dismiss_, *most_, *rest_;
   std::vector<int> slots_;
 };
 

@@ -11,6 +11,7 @@ class TabPage : public Page {
 public:
   TabPage(wxWindow* parent, GamePage& game) : Page(parent), game_(game) {}
   virtual void refresh() = 0;
+  virtual int mostWidth() const { return 1240; }  // 0: as wide as the window
 
 protected:
   GameState& state() const;
@@ -28,7 +29,8 @@ public:
   MainFrame& frame() const { return frame_; }
   Session& session() const { return *frame_.session; }
   void refresh();  // after an order
-  void go(int tab) { tabs_->select(tab); }
+  // The focus must not stay on a page that is hidden, or keys would no longer arrive.
+  void go(int tab) { tabs_->SetFocus(); tabs_->select(tab); }
   void next() { if (next_->IsEnabled()) finish(); }
   void changed(NetworkClient::Change change) override;
   bool isWriting() const;  // to the other players
@@ -47,6 +49,7 @@ private:
   std::vector<std::string> topics_;
   Company* company_ = nullptr;
   Button *next_, *menu_;
+  std::function<void()> fit_;  // the margins beside a page
   Label *year_, *country_, *ruler_, *money_, *levels_, *time_;
   wxTimer timer_;
 };

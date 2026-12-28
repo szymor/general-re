@@ -31,6 +31,7 @@ public:
   // Wraps to the width given by the layout, without asking for more room.
   void wrap() { wrap_ = true; }
   void framed() { framed_ = true; }
+  void middle() { middle_ = true; }  // in the middle of its height
 
 private:
   void draw(wxDC& dc, wxGraphicsContext& gc) override;
@@ -38,7 +39,7 @@ private:
   wxString text_;
   wxColour ink_ = colour::ink;
   Align align_;
-  bool wrap_ = false, framed_ = false;
+  bool wrap_ = false, framed_ = false, middle_ = false;
 };
 
 class Button : public Control {

@@ -39,6 +39,11 @@ Control::Control(wxWindow* parent, bool focusable) : focusable_(focusable) {
 }
 
 bool Control::Enable(bool enable) {
+  // A control that is switched off keeps the focus, and the keys would no longer arrive anywhere.
+  if (!enable && HasFocus()) {
+    Navigate();
+    if (HasFocus()) wxGetTopLevelParent(this)->SetFocus();
+  }
   const bool changed = wxWindow::Enable(enable);
   if (changed) Refresh();
   return changed;
@@ -79,7 +84,7 @@ void Label::draw(wxDC& dc, wxGraphicsContext& gc) {
   dc.SetTextForeground(IsEnabled() ? ink_ : colour::quiet);
   const auto lines = wrap_ ? wrapText(dc, text_, size.x) : wxSplit(text_, '\n', '\0');
   const int height = dc.GetCharHeight();
-  int y = wrap_ ? 0 : std::max(0, (size.y - height * static_cast<int>(lines.size())) / 2);
+  int y = wrap_ && !middle_ ? 0 : std::max(0, (size.y - height * static_cast<int>(lines.size())) / 2);
   const int margin = framed_ ? FromDIP(6) : 0;
   for (const auto& line : lines) {
     const int width = dc.GetTextExtent(line).x;

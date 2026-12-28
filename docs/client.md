@@ -43,5 +43,8 @@ Settings (with the keys of known servers and the place in a running network game
 | Export as XML | Table as CSV, graph as PNG |
 | 3D graphs, scrolling help, *hide graphics* | Left out |
 | Generals have quite different default names in Russian (Василий, Станислав…) | The English list in both languages, translated (Suvorov / Суворов…), so that players with different languages mean the same general |
+| Seven boxes on the Economy page, small buttons, orders only in a right-click menu | Four rows whose buttons name the action and its amount; sowing starts with the maximum. Orders are buttons, and a click on the map attacks. Battles are listed only on the Information page |
+| *Pass*, *Help* and *Exit* beside *Next* | One large *Next*; the rest, saving and options are in a menu. Ctrl+Enter ends the turn, Ctrl+1 to Ctrl+6 open the pages |
+| All options at any time | Rules and computer players are chosen on the page for new games; during a game only language, hints and music |
 | MIDI music, listed in `general.ini` | The same tracks as OGG recordings in the same order, with a volume; own OGG files go into the folder `music` beside the settings. Needs SDL3_mixer when building, otherwise the game is silent. The folder `music` must lie beside the program (in a macOS bundle: `Resources/music`), so packages must include it |
 | Game difficulty in % | Shown, but the formula is a guess (100 % at the largest settings, as in the original) |

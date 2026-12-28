@@ -97,6 +97,7 @@ GamePage::GamePage(MainFrame& frame) : Page(&frame), frame_(frame), timer_(this)
     frame_.settings.set("tab", index);
     frame_.turnMark.tab = index;
     frame_.helpTopic = topics_[static_cast<std::size_t>(index)] == "players" ? "network" : topics_[static_cast<std::size_t>(index)];
+    if (fit_) fit_();
     Layout();
   });
   top->Add(tabs_, 0, wxALIGN_BOTTOM);
@@ -107,7 +108,22 @@ GamePage::GamePage(MainFrame& frame) : Page(&frame), frame_(frame), timer_(this)
   next_->SetToolTip(w(tr("game.next.tip")));
   top->Add(next_, 0, wxALIGN_CENTRE_VERTICAL);
   all->Add(top, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(8));
-  all->Add(book, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(8));
+  // On a large screen, pages stay readable instead of stretching; a map uses all the room.
+  auto* middle = new wxBoxSizer(wxHORIZONTAL);
+  auto* margins = middle->AddSpacer(0);
+  middle->Add(book, 1, wxEXPAND);
+  auto* right = middle->AddSpacer(0);
+  all->Add(middle, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(8));
+  fit_ = [this, margins, right] {
+    const int most = pages_[static_cast<std::size_t>(tabs_->selected())]->mostWidth();
+    const int spare = most == 0 ? 0 : std::max(0, (GetClientSize().x - FromDIP(16) - FromDIP(most)) / 2);
+    margins->SetMinSize(spare, 0);
+    right->SetMinSize(spare, 0);
+  };
+  Bind(wxEVT_SIZE, [this](wxSizeEvent& e) {
+    fit_();
+    e.Skip();
+  });
 
   auto* status = new wxBoxSizer(wxHORIZONTAL);
   const auto field = [&](int weight, const char* tip) {
@@ -323,12 +339,13 @@ private:
 
 // --- Economy ---
 
+// A number and what can be done with it. The buttons name the amount they will really use, which
+// is never more than possible.
 class AmountCard : public Card {
 public:
-  AmountCard(wxWindow* parent, const std::string& key, std::function<void(int)> done, std::function<std::string(int)> note) : Card(parent, tr(key)), note_(std::move(note)) {
+  AmountCard(wxWindow* parent, std::function<std::string(int)> note) : Card(parent, " "), note_(std::move(note)) {
     auto* first = new wxBoxSizer(wxHORIZONTAL);
     slider_ = new Slider(this, 0, 0, 0, [this] { field_->set(slider_->value()); explain(); });
-    slider_->SetToolTip(w(tr(key + ".tip")));
     field_ = new NumberField(this, [this] { slider_->set(std::min(field_->value(), max_)); explain(); });
     first->Add(slider_, 1, wxALIGN_CENTRE_VERTICAL | wxRIGHT, FromDIP(4));
     first->Add(field_, 0, wxALIGN_CENTRE_VERTICAL);
@@ -336,27 +353,36 @@ public:
     second_ = new wxBoxSizer(wxHORIZONTAL);
     text_ = new Label(this, "", 0.95);
     text_->wrap();
+    text_->middle();
+    text_->SetMinSize(FromDIP(wxSize(60, 36)));
     second_->Add(text_, 1, wxALIGN_CENTRE_VERTICAL | wxLEFT, FromDIP(4));
-    ok_ = new Button(this, tr("ok"), Icon::None, [this, done] {
-      const int n = field_->value();
-      if (n > max_) {
-        // Show what is possible instead of a refusal.
-        set(max_);
-        return;
-      }
-      set(0);
-      if (n > 0) done(n);
-    }, Button::Look::Small);
-    second_->Add(ok_, 0, wxALIGN_CENTRE_VERTICAL | wxLEFT, FromDIP(4));
     body()->Add(second_, 0, wxEXPAND);
+    preset(tr("max"), tr("max.tip"), [this] { return max_; });
   }
   void preset(const std::string& label, const std::string& tip, std::function<int()> value) {
     auto* b = new Button(this, label, Icon::None, [this, value] { set(value()); }, Button::Look::Small);
     b->SetToolTip(w(tip));
     second_->Insert(presets_++, b, 0, wxALIGN_CENTRE_VERTICAL | wxRIGHT, FromDIP(4));
   }
-  void setMax(int max) {
-    max_ = std::max(0, max);
+  Button* action(const std::string& key, std::function<void(int)> done) {
+    const auto at = actions_.size();
+    auto* b = new Button(this, tr(key, 0), Icon::None, [this, at] {
+      const int n = std::min(field_->value(), actions_[at].most);
+      if (n <= 0) return;
+      set(0);
+      actions_[at].done(n);
+    });
+    // As wide as with the largest number, so that nothing moves.
+    b->SetMinSize(wxSize(GetTextExtent(w(tr(key, 88888))).x + FromDIP(36), FromDIP(36)));
+    b->SetToolTip(w(tr(key + ".tip")));
+    second_->Add(b, 0, wxALIGN_CENTRE_VERTICAL | wxLEFT, FromDIP(4));
+    actions_.push_back({key, b, std::move(done), 0});
+    return b;
+  }
+  // The largest amount of each action, in the order in which they were added.
+  void setMost(const std::vector<int>& most) {
+    max_ = 0;
+    for (std::size_t i = 0; i < actions_.size(); ++i) max_ = std::max(max_, actions_[i].most = std::max(0, most[i]));
     slider_->setRange(0, max_);
     field_->set(slider_->value());
     explain();
@@ -372,13 +398,22 @@ private:
   void explain() {
     const int n = field_->value();
     text_->set(n > max_ ? tr("economy.most", max_) : note_(n), n > max_ ? colour::bad : colour::quiet);
-    ok_->Enable(n > 0);
+    for (auto& a : actions_) {
+      a.button->setLabel(tr(a.key, std::min(n, a.most)));
+      a.button->Enable(n > 0 && a.most > 0);
+    }
   }
+  struct Action {
+    std::string key;
+    Button* button;
+    std::function<void(int)> done;
+    int most;
+  };
+  std::vector<Action> actions_;
   std::function<std::string(int)> note_;
   Slider* slider_;
   NumberField* field_;
   Label* text_;
-  Button* ok_;
   wxBoxSizer* second_;
   std::size_t presets_ = 0;
   int max_ = 0;
@@ -389,38 +424,39 @@ public:
   EconomyTab(wxWindow* parent, GamePage& game) : TabPage(parent, game) {
     auto* all = new wxBoxSizer(wxHORIZONTAL);
     auto* left = new wxBoxSizer(wxVERTICAL);
-    auto* grid = new wxGridSizer(2, FromDIP(kGap), FromDIP(kGap));
     const auto order = [this](OrderType type) { return [this, type](int n) { give({type, {n}}); }; };
-    const auto add = [&](const std::string& key, std::function<void(int)> done, std::function<std::string(int)> note) {
-      auto* card = new AmountCard(this, key, std::move(done), std::move(note));
-      grid->Add(card, 0, wxEXPAND);
-      return card;
+    const auto card = [&](std::function<std::string(int)> note) {
+      auto* c = new AmountCard(this, std::move(note));
+      left->Add(c, 0, wxEXPAND | wxBOTTOM, FromDIP(kGap));
+      return c;
     };
-    sow_ = add("economy.sow", order(OrderType::Sow), [this](int n) {
+    const auto worth = [this](int n, int times) { return money(static_cast<int>(static_cast<double>(n) * own().sciences[Financial].value * times)); };
+    sow_ = card([this](int n) {
       return tr("economy.sow.note", static_cast<int>(static_cast<double>(n) * own().sciences[Agrarian].value + 1e-6), own().sown, std::max(own().sown, std::min(own().area, own().peasants)));
     });
-    sell_ = add("economy.sell", [this](int n) {
+    sowButton_ = sow_->action("economy.sow", order(OrderType::Sow));
+    trade_ = card([this, worth](int n) { return tr("economy.trade.note", worth(std::min(n, own().grain), 1), worth(std::min(n, affordableGrain(own())), 2)); });
+    trade_->action("economy.sell", [this](int n) {
       // Seed grain sold by mistake cannot be bought back at the same price.
       if (own().sown == 0 && sowable(own()) > 0 && !ask(this, tr("ask.sell"))) return;
       give({OrderType::SellGrain, {n}});
-    }, [this](int n) { return "+" + money(static_cast<int>(static_cast<double>(n) * own().sciences[Financial].value)); });
-    scientists_ = add("economy.scientists", order(OrderType::RecruitScientists), [](int n) { return "–" + money(n * kRecruitCost); });
-    soldiers_ = add("economy.soldiers", order(OrderType::RecruitSoldiers), [](int n) { return "–" + money(n * kRecruitCost); });
-    unscientists_ = add("economy.unscientists", [this](int n) {
+    });
+    trade_->action("economy.buy", order(OrderType::BuyGrain));
+    scientists_ = card([this](int) { return tr("economy.idle", own().idleScientists); });
+    scientists_->action("economy.hire", order(OrderType::RecruitScientists));
+    scientists_->action("economy.dismiss", [this](int n) {
       if (ask(this, tr("ask.unscientists", n))) give({OrderType::DismissScientists, {n}});
-    }, [this](int) { return tr("economy.idle", own().idleScientists); });
-    unsoldiers_ = add("economy.unsoldiers", [this](int n) {
+    });
+    soldiers_ = card([this](int) { return tr("economy.home", soldiersAtHome(state(), me())); });
+    soldiers_->action("economy.hire", order(OrderType::RecruitSoldiers));
+    soldiers_->action("economy.dismiss", [this](int n) {
       if (ask(this, tr("ask.unsoldiers", n))) {
         gatherSoldiers(player());
         give({OrderType::DismissSoldiers, {n}});
       }
-    }, [this](int) { return tr("economy.home", soldiersAtHome(state(), me())); });
-    buy_ = add("economy.buy", order(OrderType::BuyGrain), [this](int n) { return "–" + money(static_cast<int>(static_cast<double>(n) * own().sciences[Financial].value * 2)); });
-    for (auto* card : {sow_, sell_, scientists_, soldiers_, unscientists_, unsoldiers_, buy_})
-      card->preset(tr("max"), tr("max.tip"), [card] { return card->max(); });
-    scientists_->preset("›", tr("economy.payable.tip"), [this] { return payableRecruits(state(), me(), false); });
-    soldiers_->preset("›", tr("economy.payable.tip"), [this] { return payableRecruits(state(), me(), true); });
-    left->Add(grid, 0, wxEXPAND | wxBOTTOM, FromDIP(kGap));
+    });
+    scientists_->preset(tr("economy.payable"), tr("economy.payable.tip"), [this] { return payableRecruits(state(), me(), false); });
+    soldiers_->preset(tr("economy.payable"), tr("economy.payable.tip"), [this] { return payableRecruits(state(), me(), true); });
     warning_ = new Card(this, tr("economy.warning"));
     warningText_ = new Label(warning_, "", 1.05, true);
     warningText_->wrap();
@@ -455,16 +491,19 @@ public:
 
   void refresh() override {
     const auto& c = own();
-    sow_->setMax(sowable(c));
-    sow_->setTitle(tr("economy.sow"), c.sown == 0 && sowable(c) > 0 ? colour::good : colour::ink);
-    sell_->setMax(c.grain);
-    // Red until something is sown: grain sold now may be missing for sowing.
-    sell_->setTitle(tr("economy.sell"), c.sown == 0 && sowable(c) > 0 ? colour::bad : colour::ink);
-    buy_->setMax(affordableGrain(c));
-    scientists_->setMax(std::min({c.peasants, c.money / kRecruitCost, kMaxScientists - c.scientists}));
-    soldiers_->setMax(std::min({c.peasants, c.money / kRecruitCost, kMaxSoldiers - c.soldiers}));
-    unscientists_->setMax(c.idleScientists);
-    unsoldiers_->setMax(soldiersAtHome(state(), me()));
+    // Sowing everything is nearly always right, so it is offered whenever the possible amount changes.
+    const int before = sow_->max();
+    sow_->setMost({sowable(c)});
+    if (sow_->max() != before) sow_->set(sow_->max());
+    sow_->setTitle(tr("economy.sow.title"));
+    sowButton_->setMain(c.sown == 0 && sowable(c) > 0);
+    trade_->setMost({c.grain, affordableGrain(c)});
+    trade_->setTitle(tr("economy.trade", wxString::Format("%.2f", static_cast<double>(c.sciences[Financial].value)).utf8_string(),
+                        wxString::Format("%.2f", 2 * static_cast<double>(c.sciences[Financial].value)).utf8_string()));
+    scientists_->setMost({std::min({c.peasants, c.money / kRecruitCost, kMaxScientists - c.scientists}), c.idleScientists});
+    scientists_->setTitle(tr("economy.scientists", c.scientists));
+    soldiers_->setMost({std::min({c.peasants, c.money / kRecruitCost, kMaxSoldiers - c.soldiers}), soldiersAtHome(state(), me())});
+    soldiers_->setTitle(tr("economy.soldiers", c.soldiers));
     const auto people = [](int n) { return tr("unit.people", n); };
     const auto f = forecast(state(), me());
     population_->set(people(c.population()));
@@ -486,7 +525,8 @@ public:
   }
 
 private:
-  AmountCard *sow_, *sell_, *buy_, *scientists_, *soldiers_, *unscientists_, *unsoldiers_;
+  AmountCard *sow_, *trade_, *scientists_, *soldiers_;
+  Button* sowButton_;
   Card* warning_;
   Label *warningText_, *population_, *peasants_, *scientistCount_, *soldierCount_, *area_, *limit_, *money_, *grain_, *moreGrain_, *morePeople_,
       *scienceCost_, *armyCost_, *balance_;
