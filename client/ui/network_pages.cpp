@@ -43,7 +43,8 @@ public:
       control->SetMaxLength(static_cast<unsigned long>(letters));
       card->body()->Add(control, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(8));
     };
-    field("net.address", address_, frame.settings.text("net.address", ""), 320);
+    const auto known = frame.settings.text("net.address", "");
+    field("net.address", address_, known.empty() ? GENERAL_DEFAULT_SERVER : known, 320);
     address_->SetToolTip(w(tr("net.address.tip")));
     field("net.nickname", name_, frame.settings.text("net.nickname", ""), net::kNicknameLetters);
     status_ = wrapped(card, note.empty() ? tr("net.address.tip") : note, 60, note.empty() ? colour::quiet : colour::bad);
@@ -79,7 +80,9 @@ private:
     const auto name = trimmed(name_);
     if (!net::Address::parse(trimmed(address_), address)) return status_->set(tr("net.address.wrong"), colour::bad);
     if (name.empty()) return status_->set(tr("refused.net.5"), colour::bad);
-    frame_.settings.set("net.address", trimmed(address_));
+    // The suggested server is not kept, so that a later version can suggest another one.
+    const auto typed = trimmed(address_);
+    frame_.settings.set("net.address", typed == GENERAL_DEFAULT_SERVER ? "" : typed);
     frame_.settings.set("net.nickname", name);
     frame_.connectTo(address);
     changed(Change::Room);

@@ -71,6 +71,8 @@ This prints `HOST:24545#` and the fingerprint of the server's key. Replace `HOST
 
 The part after `#` is optional, but with it even the first connection is safe from somebody pretending to be your server. Without it, the program accepts the key it meets first and warns if it ever changes.
 
+To suggest your server to everybody who gets the game from you, build the game with `-DGENERAL_DEFAULT_SERVER="HOST:24545#FINGERPRINT"`. Then keep a safe copy of the server's data folder: with a new key, players could not connect until they have the new fingerprint.
+
 ## Options
 
 `general-server --help` lists all of them. To change them for the service:

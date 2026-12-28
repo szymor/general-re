@@ -16,6 +16,8 @@ cmake -B build -G Ninja && cmake --build build
 
 `-DGENERAL_BUILD_CLIENT=OFF` leaves the window out. So far it has been built and tried only on Linux with GTK 3.
 
+`-DGENERAL_DEFAULT_SERVER=HOST` sets the server that the page *Network game* suggests, with `:PORT` and `#FINGERPRINT` if needed; an empty value suggests none. Players can type another address, which the game remembers.
+
 ## Files of the player
 
 Settings (with the keys of known servers and the place in a running network game), the Hall of Fame, the automatic save and the folder `scripts` for own computer players are in the user's data folder (on Linux `~/.general`). The options page shows the path. The variable `GENERAL_DATA` names another folder.

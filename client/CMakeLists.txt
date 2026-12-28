@@ -69,6 +69,7 @@ if(MSVC)
   target_link_options(general PRIVATE /MANIFEST:NO)  # it is in the resources
 endif()
 target_include_directories(general PRIVATE ${PROJECT_BINARY_DIR}/generated)
+set_property(SOURCE ui/network_pages.cpp APPEND PROPERTY COMPILE_DEFINITIONS "GENERAL_DEFAULT_SERVER=\"${GENERAL_DEFAULT_SERVER}\"")
 add_dependencies(general general_commit)
 if(TARGET wxWidgets::wxWidgets)
   target_link_libraries(general PRIVATE wxWidgets::wxWidgets)
