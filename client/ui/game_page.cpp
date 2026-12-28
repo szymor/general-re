@@ -547,6 +547,7 @@ public:
       p.card = new Card(this, tr(key + ".title"));
       auto* row = new wxBoxSizer(wxHORIZONTAL);
       p.meter = new Meter(p.card, kInks[k]);
+      p.meter->SetToolTip(w(tr("science.meter.tip")));
       row->Add(p.meter, 0, wxEXPAND | wxRIGHT, FromDIP(8));
       auto* column = new wxBoxSizer(wxVERTICAL);
       auto* first = new wxBoxSizer(wxHORIZONTAL);
@@ -597,7 +598,8 @@ public:
     for (int k = 0; k < kSciences; ++k) {
       const auto& s = c.sciences[static_cast<std::size_t>(k)];
       auto& p = panels_[static_cast<std::size_t>(k)];
-      p.meter->set(s.needed > 0 ? static_cast<int>(100.0 * s.progress / s.needed) : 0);
+      const auto percent = [&](int work) { return s.needed > 0 ? static_cast<int>(std::min(100.0, 100.0 * work / s.needed)) : 0; };
+      p.meter->set(percent(s.progress), percent(workAfterThisYear(c, k)));
       p.level->set(tr("science.level", s.level));
       p.value->set(tr("science.value." + std::to_string(k), u(wxString::Format("%.2f", static_cast<double>(s.value)))));
       const int missing = scientistsForDiscovery(c, k);

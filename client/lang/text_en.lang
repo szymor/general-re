@@ -195,6 +195,7 @@ science.discovery.long = Discovery in: 99 years or more
 science.never = Nobody works here
 science.year = In 1 year
 science.year.tip = Assign as many scientists as a discovery this year needs
+science.meter.tip = Work done for the next level. The lighter part is what the scientists assigned now add this year; at 100 % the level is reached
 science.slider.tip = Scientists working on this subject
 science.none = Remove all
 science.none.tip = Take all scientists off their work

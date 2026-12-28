@@ -63,6 +63,11 @@ int payableRecruits(const GameState& state, int country, bool soldiers) {
   return best;
 }
 
+int workAfterThisYear(const Country& c, int science) {
+  const auto& s = c.sciences[static_cast<std::size_t>(science)];
+  return trunc(static_cast<Real>(s.progress) + static_cast<Real>(s.scientists) * c.sciences[Scientific].value);
+}
+
 int scientistsForDiscovery(const Country& c, int science) {
   const auto& s = c.sciences[static_cast<std::size_t>(science)];
   int n = std::max(0, static_cast<int>((s.needed - s.progress) / static_cast<double>(c.sciences[Scientific].value)));

@@ -163,8 +163,16 @@ TEST(ClientOrders, ScientistsForOneYearAreJustEnough) {
       urban.scientists = scientistsForDiscovery(c, Urban);
       ASSERT_GT(urban.scientists, 0);
       EXPECT_EQ(yearsToDiscovery(c, Urban), 1);
+      EXPECT_GE(workAfterThisYear(c, Urban), urban.needed);
       --urban.scientists;
       EXPECT_EQ(yearsToDiscovery(c, Urban), 2);
+      EXPECT_LT(workAfterThisYear(c, Urban), urban.needed);
+      // What the bar promises is what the year brings.
+      auto next = s;
+      const int promised = workAfterThisYear(c, Urban);
+      Events events;
+      advanceSciences(next, 1, events);
+      EXPECT_EQ(next.country(1).sciences[Urban].progress, promised);
       urban.scientists = 0;
       EXPECT_EQ(yearsToDiscovery(c, Urban), 99);
     }

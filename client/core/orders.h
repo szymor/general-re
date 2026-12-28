@@ -34,6 +34,7 @@ bool setArmy(const Player& player, int target, int soldiers);
 // half of the coming harvest (the > button).
 int payableRecruits(const GameState& state, int country, bool soldiers);
 
+int workAfterThisYear(const Country& c, int science);      // saved work and what the scientists assigned now will add
 int scientistsForDiscovery(const Country& c, int science);  // to make it this year
 int yearsToDiscovery(const Country& c, int science);        // 99 if longer or never
 

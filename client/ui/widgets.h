@@ -120,12 +120,13 @@ private:
 class Meter : public Control {
 public:
   Meter(wxWindow* parent, const wxColour& ink) : Control(parent), ink_(ink) { SetMinSize(FromDIP(wxSize(46, 60))); }
-  void set(int percent) { percent_ = percent; Refresh(); }
+  // What there is, and what there will be; the difference is drawn lighter.
+  void set(int now, int later) { now_ = now; later_ = later; Refresh(); }
 
 private:
   void draw(wxDC& dc, wxGraphicsContext& gc) override;
   wxColour ink_;
-  int percent_ = 0;
+  int now_ = 0, later_ = 0;
 };
 
 struct TableColumn {
