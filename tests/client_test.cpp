@@ -328,11 +328,13 @@ TEST(Settings, SurviveARestart) {
   settings.set("hints", false);
   settings.set("folder", "C:\\new\\игры");
   settings.set("width", 1234);
+  settings.set("player.1", "Julius Caesar");
   ASSERT_TRUE(settings.write());
   const Settings again(file.path.string());
   EXPECT_FALSE(again.flag("hints", true));
   EXPECT_EQ(again.text("folder", ""), "C:\\new\\игры");
   EXPECT_EQ(again.number("width", 0), 1234);
+  EXPECT_EQ(again.text("player.1", ""), "");  // names of players are not kept
 }
 
 TEST(Music, PlayersOwnFilesReplaceTheGames) {

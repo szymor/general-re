@@ -79,7 +79,10 @@ void HallOfFame::write() const {
   writeFile(path_, out);
 }
 
-Settings::Settings(std::string path) : path_(std::move(path)), values_(Texts::parse(readFile(path_))) {}
+Settings::Settings(std::string path) : path_(std::move(path)), values_(Texts::parse(readFile(path_))) {
+  // Names of players, which the program used to remember.
+  std::erase_if(values_, [](const auto& entry) { return entry.first.starts_with("player."); });
+}
 
 std::string Settings::text(const std::string& key, const std::string& other) const {
   const auto it = values_.find(key);

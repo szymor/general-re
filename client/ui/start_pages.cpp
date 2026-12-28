@@ -328,8 +328,14 @@ void CountryPage::getReady(bool on) {
 
 void CountryPage::nextPlayer() {
   title_->set(humans_ == 1 ? tr("choose.title") : tr("choose.player", static_cast<int>(chosen_.size()) + 1));
-  const auto last = frame_.settings.text("player." + std::to_string(chosen_.size() + 1), "");
-  name_->SetValue(w(last.empty() ? tr("ruler." + std::to_string(randomSeed() % kRulers + 1)) : last));
+  // A random name that no other player of this game has taken, if any is left.
+  std::vector<std::string> names;
+  for (int i = 1; i <= kRulers; ++i) {
+    auto name = tr("ruler." + std::to_string(i));
+    if (std::none_of(chosen_.begin(), chosen_.end(), [&](int c) { return setup_.players[static_cast<std::size_t>(c - 1)].ruler == name; }))
+      names.push_back(std::move(name));
+  }
+  name_->SetValue(w(names.empty() ? tr("ruler.1") : names[randomSeed() % names.size()]));
   country_ = 0;
   map_->highlight(0);
   countryName_->set("–");
@@ -356,7 +362,6 @@ void CountryPage::confirm() {
   if (country_ == 0) return;
   auto name = u(name_->GetValue().Trim().Trim(false));
   if (name.empty() || name.size() > kLongestName) return tell(this, tr("choose.name.wrong"));
-  frame_.settings.set("player." + std::to_string(chosen_.size() + 1), name);
   auto& player = setup_.players[static_cast<std::size_t>(country_ - 1)];
   chosen_.push_back(country_);
   player.ruler = name;

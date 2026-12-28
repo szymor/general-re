@@ -45,7 +45,7 @@ public:
     };
     field("net.address", address_, frame.settings.text("net.address", ""), 320);
     address_->SetToolTip(w(tr("net.address.tip")));
-    field("net.nickname", name_, frame.settings.text("net.nickname", frame.settings.text("player.1", "")), net::kNicknameLetters);
+    field("net.nickname", name_, frame.settings.text("net.nickname", ""), net::kNicknameLetters);
     status_ = wrapped(card, note.empty() ? tr("net.address.tip") : note, 60, note.empty() ? colour::quiet : colour::bad);
     card->body()->Add(status_, 0, wxEXPAND | wxALL, FromDIP(8));
     auto* row = new wxBoxSizer(wxHORIZONTAL);
