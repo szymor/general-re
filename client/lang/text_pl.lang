@@ -24,7 +24,7 @@ start.options = Opcje
 start.help = Pomoc
 start.authors = Autorzy
 start.exit = Wyjście
-authors.text = Grę General stworzyło NewGame Software (2000–2003).\n\nWersja na systemy Windows, Linux i macOS: Szymon Morawski.\n\nObrazy: Jan Matejko, „Bitwa pod Grunwaldem”, 1878, Muzeum Narodowe w Warszawie; Caravaggio, „Szulerzy”, ok. 1595, Kimbell Art Museum.\n\nMapa: Abraham Ortelius, „Europae”, 1570. Źródło: gallica.bnf.fr / Bibliothèque nationale de France.\n\nIkony: Tango Desktop Project; duże ikony: Lorc, Delapouite i sbed z game-icons.net, licencja CC BY 3.0 (creativecommons.org/licenses/by/3.0), zmieniono kolor.\n\nMuzyka: z oryginalnej gry, nagrana na instrumentach GeneralUser GS, których autorem jest S. Christian Collins. „You Suck”: © 1994 Lee Jackson.
+authors.text = Grę General stworzyło NewGame Software (2000–2003).\n\nWersja na systemy Windows, Linux i macOS: Szymon Morawski.\nWolne oprogramowanie na licencji GNU GPL 3.0, bez żadnej gwarancji. Licencja nie obejmuje muzyki ani tekstów z oryginalnej gry.\n\nObrazy: Jan Matejko, „Bitwa pod Grunwaldem”, 1878, Muzeum Narodowe w Warszawie; Caravaggio, „Szulerzy”, ok. 1595, Kimbell Art Museum.\n\nMapa: Abraham Ortelius, „Europae”, 1570. Źródło: gallica.bnf.fr / Bibliothèque nationale de France.\n\nIkony: Tango Desktop Project; duże ikony: Lorc, Delapouite i sbed z game-icons.net, licencja CC BY 3.0 (creativecommons.org/licenses/by/3.0), zmieniono kolor.\n\nMuzyka: z oryginalnej gry, nagrana na instrumentach GeneralUser GS, których autorem jest S. Christian Collins. „You Suck”: © 1994 Lee Jackson.
 
 level.training = Trening
 level.normal = Normalny

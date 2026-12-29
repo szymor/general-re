@@ -24,7 +24,7 @@ start.options = Налаштування
 start.help = Довідка
 start.authors = Автори
 start.exit = Вийти
-authors.text = Гру «Генерал» створила NewGame Software (2000–2003).\n\nВерсія для Windows, Linux і macOS: Szymon Morawski.\n\nКартини: Ян Матейко, «Грюнвальдська битва», 1878, Національний музей у Варшаві; Караваджо, «Шулери», бл. 1595, Kimbell Art Museum.\n\nКарта: Абрагам Ортелій, «Europae», 1570. Джерело: gallica.bnf.fr / Bibliothèque nationale de France.\n\nЗначки: Tango Desktop Project; великі значки – Lorc, Delapouite і sbed з game-icons.net, ліцензія CC BY 3.0 (creativecommons.org/licenses/by/3.0), колір змінено.\n\nМузика: з оригінальної гри, записана на інструментах GeneralUser GS, автор яких S. Christian Collins. «You Suck»: © 1994 Lee Jackson.
+authors.text = Гру «Генерал» створила NewGame Software (2000–2003).\n\nВерсія для Windows, Linux і macOS: Szymon Morawski.\nВільна програма за ліцензією GNU GPL 3.0, без жодних гарантій. Ліцензія не поширюється на музику й тексти оригінальної гри.\n\nКартини: Ян Матейко, «Грюнвальдська битва», 1878, Національний музей у Варшаві; Караваджо, «Шулери», бл. 1595, Kimbell Art Museum.\n\nКарта: Абрагам Ортелій, «Europae», 1570. Джерело: gallica.bnf.fr / Bibliothèque nationale de France.\n\nЗначки: Tango Desktop Project; великі значки – Lorc, Delapouite і sbed з game-icons.net, ліцензія CC BY 3.0 (creativecommons.org/licenses/by/3.0), колір змінено.\n\nМузика: з оригінальної гри, записана на інструментах GeneralUser GS, автор яких S. Christian Collins. «You Suck»: © 1994 Lee Jackson.
 
 level.training = Тренування
 level.normal = Звичайна

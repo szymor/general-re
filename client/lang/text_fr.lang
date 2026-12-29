@@ -24,7 +24,7 @@ start.options = Options
 start.help = Aide
 start.authors = Auteurs
 start.exit = Quitter
-authors.text = General a été créé par NewGame Software (2000–2003).\n\nVersion pour Windows, Linux et macOS : Szymon Morawski.\n\nTableaux : Jan Matejko, « La Bataille de Grunwald », 1878, Musée national de Varsovie ; Caravage, « Les Tricheurs », v. 1595, Kimbell Art Museum.\n\nCarte : Abraham Ortelius, « Europae », 1570. Source : gallica.bnf.fr / Bibliothèque nationale de France.\n\nIcônes : Tango Desktop Project ; grandes icônes de Lorc, Delapouite et sbed, de game-icons.net, licence CC BY 3.0 (creativecommons.org/licenses/by/3.0), couleur modifiée.\n\nMusique : du jeu original, enregistrée avec les instruments de GeneralUser GS de S. Christian Collins. « You Suck » : © 1994 Lee Jackson.
+authors.text = General a été créé par NewGame Software (2000–2003).\n\nVersion pour Windows, Linux et macOS : Szymon Morawski.\nLogiciel libre sous licence GNU GPL 3.0, sans aucune garantie. La licence ne couvre pas la musique ni les textes du jeu original.\n\nTableaux : Jan Matejko, « La Bataille de Grunwald », 1878, Musée national de Varsovie ; Caravage, « Les Tricheurs », v. 1595, Kimbell Art Museum.\n\nCarte : Abraham Ortelius, « Europae », 1570. Source : gallica.bnf.fr / Bibliothèque nationale de France.\n\nIcônes : Tango Desktop Project ; grandes icônes de Lorc, Delapouite et sbed, de game-icons.net, licence CC BY 3.0 (creativecommons.org/licenses/by/3.0), couleur modifiée.\n\nMusique : du jeu original, enregistrée avec les instruments de GeneralUser GS de S. Christian Collins. « You Suck » : © 1994 Lee Jackson.
 
 level.training = Entraînement
 level.normal = Normal

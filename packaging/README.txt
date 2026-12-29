@@ -18,8 +18,13 @@ Linux (64 bit, glibc 2.36 or newer, for example Debian 12, Ubuntu 23.04)
 The music lies in the folder "music" and must stay beside the program (on
 macOS it is inside of it). Press F1 in the game for help.
 
-The folder "licences" names the authors of the pictures, the music and the
-libraries.
+Copyright (C) 2026 Szymon Morawski. This program is free software under the
+GNU General Public License, version 3, and comes without any warranty. The
+source code is at https://github.com/szymor/general-re
+
+That licence does not cover the music and the texts of the original game. The
+folder "licences" holds the licence and names the authors of the pictures, the
+music and the libraries.
 
 
 Русский
@@ -42,3 +47,10 @@ Linux (64 бита, glibc 2.36 или новее, например Debian 12, Ub
 
 Музыка лежит в папке «music» рядом с программой (в macOS внутри неё). Помощь
 в игре открывает клавиша F1.
+
+Copyright (C) 2026 Szymon Morawski. Это свободная программа под лицензией GNU
+General Public License версии 3, без каких-либо гарантий. Исходный код:
+https://github.com/szymor/general-re
+
+Лицензия не распространяется на музыку и тексты оригинальной игры. В папке
+«licences» лежит её текст и указаны авторы картин, музыки и библиотек.

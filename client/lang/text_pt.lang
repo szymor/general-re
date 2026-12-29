@@ -24,7 +24,7 @@ start.options = Opções
 start.help = Ajuda
 start.authors = Autores
 start.exit = Sair
-authors.text = General foi criado pela NewGame Software (2000–2003).\n\nVersão para Windows, Linux e macOS: Szymon Morawski.\n\nQuadros: Jan Matejko, “Batalha de Grunwald”, 1878, Museu Nacional de Varsóvia; Caravaggio, “Os Trapaceiros”, c. 1595, Kimbell Art Museum.\n\nMapa: Abraham Ortelius, “Europae”, 1570. Fonte: gallica.bnf.fr / Bibliothèque nationale de France.\n\nÍcones: Tango Desktop Project; ícones grandes de Lorc, Delapouite e sbed, de game-icons.net, licença CC BY 3.0 (creativecommons.org/licenses/by/3.0), com a cor alterada.\n\nMúsica: do jogo original, gravada com os instrumentos do GeneralUser GS, de S. Christian Collins. “You Suck”: © 1994 Lee Jackson.
+authors.text = General foi criado pela NewGame Software (2000–2003).\n\nVersão para Windows, Linux e macOS: Szymon Morawski.\nSoftware livre sob a GNU GPL 3.0, sem nenhuma garantia. A licença não cobre a música nem os textos do jogo original.\n\nQuadros: Jan Matejko, “Batalha de Grunwald”, 1878, Museu Nacional de Varsóvia; Caravaggio, “Os Trapaceiros”, c. 1595, Kimbell Art Museum.\n\nMapa: Abraham Ortelius, “Europae”, 1570. Fonte: gallica.bnf.fr / Bibliothèque nationale de France.\n\nÍcones: Tango Desktop Project; ícones grandes de Lorc, Delapouite e sbed, de game-icons.net, licença CC BY 3.0 (creativecommons.org/licenses/by/3.0), com a cor alterada.\n\nMúsica: do jogo original, gravada com os instrumentos do GeneralUser GS, de S. Christian Collins. “You Suck”: © 1994 Lee Jackson.
 
 level.training = Treino
 level.normal = Normal

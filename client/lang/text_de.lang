@@ -24,7 +24,7 @@ start.options = Optionen
 start.help = Hilfe
 start.authors = Mitwirkende
 start.exit = Beenden
-authors.text = General wurde von NewGame Software entwickelt (2000–2003).\n\nPortierung auf Windows, Linux und macOS: Szymon Morawski.\n\nBilder: Jan Matejko, „Schlacht bei Grunwald“, 1878, Nationalmuseum Warschau; Caravaggio, „Die Falschspieler“, um 1595, Kimbell Art Museum.\n\nKarte: Abraham Ortelius, „Europae“, 1570. Quelle: gallica.bnf.fr / Bibliothèque nationale de France.\n\nSymbole: Tango Desktop Project; große Symbole von Lorc, Delapouite und sbed von game-icons.net, Lizenz CC BY 3.0 (creativecommons.org/licenses/by/3.0), Farbe geändert.\n\nMusik: aus dem ursprünglichen Spiel, aufgenommen mit den Instrumenten von GeneralUser GS von S. Christian Collins. „You Suck“: © 1994 Lee Jackson.
+authors.text = General wurde von NewGame Software entwickelt (2000–2003).\n\nPortierung auf Windows, Linux und macOS: Szymon Morawski.\nFreie Software unter der GNU GPL 3.0, ohne jede Garantie. Die Lizenz gilt nicht für die Musik und die Texte des Originalspiels.\n\nBilder: Jan Matejko, „Schlacht bei Grunwald“, 1878, Nationalmuseum Warschau; Caravaggio, „Die Falschspieler“, um 1595, Kimbell Art Museum.\n\nKarte: Abraham Ortelius, „Europae“, 1570. Quelle: gallica.bnf.fr / Bibliothèque nationale de France.\n\nSymbole: Tango Desktop Project; große Symbole von Lorc, Delapouite und sbed von game-icons.net, Lizenz CC BY 3.0 (creativecommons.org/licenses/by/3.0), Farbe geändert.\n\nMusik: aus dem ursprünglichen Spiel, aufgenommen mit den Instrumenten von GeneralUser GS von S. Christian Collins. „You Suck“: © 1994 Lee Jackson.
 
 level.training = Training
 level.normal = Normal

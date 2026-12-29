@@ -1,6 +1,6 @@
 # Origin of resources
 
-Every text, picture or sound that was not made for this port is listed here.
+Every text, picture or sound that was not made for this port is listed here. The port's own work, marked “Port” below, is under the GNU General Public License, version 3 (`LICENSE`); that licence does not extend to anything marked “Not free”.
 
 | File | Origin | Licence |
 |---|---|---|

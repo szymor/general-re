@@ -24,7 +24,7 @@ start.options = Seçenekler
 start.help = Yardım
 start.authors = Yapımcılar
 start.exit = Çıkış
-authors.text = General, NewGame Software tarafından yapıldı (2000–2003).\n\nWindows, Linux ve macOS sürümü: Szymon Morawski.\n\nTablolar: Jan Matejko, “Grunwald Savaşı”, 1878, Varşova Ulusal Müzesi; Caravaggio, “Hilebazlar”, y. 1595, Kimbell Art Museum.\n\nHarita: Abraham Ortelius, “Europae”, 1570. Kaynak: gallica.bnf.fr / Bibliothèque nationale de France.\n\nSimgeler: Tango Desktop Project; büyük simgeler: Lorc, Delapouite ve sbed, game-icons.net, CC BY 3.0 lisansı (creativecommons.org/licenses/by/3.0), rengi değiştirildi.\n\nMüzik: özgün oyundan, S. Christian Collins’in GeneralUser GS çalgılarıyla kaydedildi. “You Suck”: © 1994 Lee Jackson.
+authors.text = General, NewGame Software tarafından yapıldı (2000–2003).\n\nWindows, Linux ve macOS sürümü: Szymon Morawski.\nGNU GPL 3.0 lisanslı özgür yazılım; hiçbir garanti verilmez. Lisans, özgün oyunun müziklerini ve metinlerini kapsamaz.\n\nTablolar: Jan Matejko, “Grunwald Savaşı”, 1878, Varşova Ulusal Müzesi; Caravaggio, “Hilebazlar”, y. 1595, Kimbell Art Museum.\n\nHarita: Abraham Ortelius, “Europae”, 1570. Kaynak: gallica.bnf.fr / Bibliothèque nationale de France.\n\nSimgeler: Tango Desktop Project; büyük simgeler: Lorc, Delapouite ve sbed, game-icons.net, CC BY 3.0 lisansı (creativecommons.org/licenses/by/3.0), rengi değiştirildi.\n\nMüzik: özgün oyundan, S. Christian Collins’in GeneralUser GS çalgılarıyla kaydedildi. “You Suck”: © 1994 Lee Jackson.
 
 level.training = Alıştırma
 level.normal = Normal

@@ -95,7 +95,8 @@ Each stage ends with something you can check. **Gate** means I stop for your app
 - CI must pass a check that every file in `assets/` is listed in `ASSETS.md`.
 - **Done** on 2026-12-28: `.github/workflows/build.yml` builds, tests, packages and starts the game on Linux (Debian 12), Windows Server 2025 and macOS 15, for Apple and Intel processors. `packaging/` holds what the packages need. See [packages](packages.md).
 - **Program icon:** a knight's helmet, chosen on 2026-12-28 from seven candidates, among them the original's icon.
-- Open: signing certificates, a licence for our own code.
+- **Licence:** GNU GPL 3.0 for the port's own work, chosen on 2026-12-29. It does not cover the original's music and texts.
+- Open: signing certificates.
 - Signing for Windows and macOS needs paid certificates; without them users see security warnings. Your decision then.
 
 ## 5. Network changes
@@ -146,5 +147,4 @@ For each item below I bring you candidates to view or listen to, with source and
 
 ## 8. Open, not blocking
 
-- Licence for our own code. Needed before the repository becomes public.
 - Name of the port, if it should differ from the original.

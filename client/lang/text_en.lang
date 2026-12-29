@@ -24,7 +24,7 @@ start.options = Options
 start.help = Help
 start.authors = Authors
 start.exit = Exit
-authors.text = General was created by NewGame Software (2000–2003).\n\nPort to Windows, Linux and macOS: Szymon Morawski.\n\nPictures: Jan Matejko, “Battle of Grunwald”, 1878, National Museum in Warsaw; Caravaggio, “The Cardsharps”, c. 1595, Kimbell Art Museum.\n\nMap: Abraham Ortelius, “Europae”, 1570. Source: gallica.bnf.fr / Bibliothèque nationale de France.\n\nIcons: Tango Desktop Project; large icons by Lorc, Delapouite and sbed from game-icons.net, licence CC BY 3.0 (creativecommons.org/licenses/by/3.0), colour changed.\n\nMusic: from the original game, recorded with the instruments of GeneralUser GS by S. Christian Collins. “You Suck”: © 1994 Lee Jackson.
+authors.text = General was created by NewGame Software (2000–2003).\n\nPort to Windows, Linux and macOS: Szymon Morawski.\nFree software under the GNU GPL 3.0, without any warranty. The licence does not cover the music and texts of the original game.\n\nPictures: Jan Matejko, “Battle of Grunwald”, 1878, National Museum in Warsaw; Caravaggio, “The Cardsharps”, c. 1595, Kimbell Art Museum.\n\nMap: Abraham Ortelius, “Europae”, 1570. Source: gallica.bnf.fr / Bibliothèque nationale de France.\n\nIcons: Tango Desktop Project; large icons by Lorc, Delapouite and sbed from game-icons.net, licence CC BY 3.0 (creativecommons.org/licenses/by/3.0), colour changed.\n\nMusic: from the original game, recorded with the instruments of GeneralUser GS by S. Christian Collins. “You Suck”: © 1994 Lee Jackson.
 
 level.training = Training
 level.normal = Normal

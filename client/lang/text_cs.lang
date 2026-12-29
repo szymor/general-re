@@ -24,7 +24,7 @@ start.options = Možnosti
 start.help = Nápověda
 start.authors = Autoři
 start.exit = Konec
-authors.text = Hru General vytvořila firma NewGame Software (2000–2003).\n\nVerze pro Windows, Linux a macOS: Szymon Morawski.\n\nObrazy: Jan Matejko, „Bitva u Grunwaldu“, 1878, Národní muzeum ve Varšavě; Caravaggio, „Falešní hráči“, asi 1595, Kimbell Art Museum.\n\nMapa: Abraham Ortelius, „Europae“, 1570. Zdroj: gallica.bnf.fr / Bibliothèque nationale de France.\n\nIkony: Tango Desktop Project; velké ikony Lorc, Delapouite a sbed z game-icons.net, licence CC BY 3.0 (creativecommons.org/licenses/by/3.0), změněna barva.\n\nHudba: z původní hry, nahraná s nástroji GeneralUser GS, jejichž autorem je S. Christian Collins. „You Suck“: © 1994 Lee Jackson.
+authors.text = Hru General vytvořila firma NewGame Software (2000–2003).\n\nVerze pro Windows, Linux a macOS: Szymon Morawski.\nSvobodný software pod licencí GNU GPL 3.0, bez jakékoli záruky. Licence se nevztahuje na hudbu a texty původní hry.\n\nObrazy: Jan Matejko, „Bitva u Grunwaldu“, 1878, Národní muzeum ve Varšavě; Caravaggio, „Falešní hráči“, asi 1595, Kimbell Art Museum.\n\nMapa: Abraham Ortelius, „Europae“, 1570. Zdroj: gallica.bnf.fr / Bibliothèque nationale de France.\n\nIkony: Tango Desktop Project; velké ikony Lorc, Delapouite a sbed z game-icons.net, licence CC BY 3.0 (creativecommons.org/licenses/by/3.0), změněna barva.\n\nHudba: z původní hry, nahraná s nástroji GeneralUser GS, jejichž autorem je S. Christian Collins. „You Suck“: © 1994 Lee Jackson.
 
 level.training = Trénink
 level.normal = Normální
