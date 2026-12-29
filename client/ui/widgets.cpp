@@ -955,7 +955,7 @@ void MapView::project(int step) {
     }
     return;
   }
-  const auto paint = [&](const Disc& disc, bool far) {
+  const auto paint = [&](const Disc& disc, bool behind) {
     for (int y = std::max(0, static_cast<int>(disc.y - disc.radius) - 1); y < std::min<double>(high, disc.y + disc.radius + 1); y += step)
       for (int x = std::max(0, static_cast<int>(disc.x - disc.radius) - 1); x < std::min<double>(wide, disc.x + disc.radius + 1); x += step) {
         double right = (x + step / 2.0 - disc.x) / disc.radius, down = (y + step / 2.0 - disc.y) / disc.radius;
@@ -963,7 +963,7 @@ void MapView::project(int step) {
         if (inside <= 0) continue;
         if (out > 1) right /= out, down /= out;
         const double front = std::sqrt(std::max(0.0, 1 - right * right - down * down));
-        set(x, y, far ? seenAt(-right, down, -front) : seenAt(right, down, front), 0.6 + 0.4 * front, inside);
+        set(x, y, behind ? seenAt(-right, down, -front) : seenAt(right, down, front), 0.6 + 0.4 * front, inside);
       }
   };
   paint(globe_, false);

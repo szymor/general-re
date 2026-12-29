@@ -17,7 +17,7 @@ The programs contain fixed versions of their libraries, built by `packaging/depe
 gh workflow run build.yml --ref master
 ```
 
-A minute on macOS costs a private repository about ten times as much as one on Linux.
+A minute on macOS costs a private repository about ten times as much as one on Linux. Add `-f macos=false` or `-f windows=false` to leave one out.
 
 If macOS is cancelled with "The job was not acquired by Runner", GitHub had no free machine: choose *Re-run failed jobs*.
 
