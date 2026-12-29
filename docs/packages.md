@@ -1,6 +1,6 @@
 # Packages and CI
 
-Every push to GitHub starts `.github/workflows/build.yml`, except pushes that change only `docs/`. On Linux, and if asked on the other systems, it builds the game, runs all tests, makes the package, unpacks it into a folder with a Russian name, starts the game and photographs the screen. The packages and pictures are at the bottom of the page of each run, for 90 days unless the repository's settings say otherwise.
+Every push to GitHub starts `.github/workflows/build.yml`, except pushes that change only `docs/`. On Linux, Windows and macOS it builds the game, runs all tests, makes the package, unpacks it into a folder with a Russian name, starts the game and photographs the screen. The packages and pictures are at the bottom of the page of each run, for 90 days unless the repository's settings say otherwise.
 
 | Package | Runs on |
 |---|---|
@@ -11,23 +11,19 @@ Every push to GitHub starts `.github/workflows/build.yml`, except pushes that ch
 
 The programs contain fixed versions of their libraries, built by `packaging/dependencies/CMakeLists.txt` and checked against known checksums. GitHub keeps the built libraries until that folder changes. **Watch for security updates of OpenSSL**: change its version and checksum there.
 
-**Windows and macOS** run only for tags and when started by hand, so that development does not wait for them (owner's decision, 2026-12-28). Start them before a release, and after changes to the window, the network or the build:
+All three systems are built for every push (owner's decision, 2026-12-29). A newer push to the same branch cancels a build that is still running. A build can also be started by hand, for example after a change to `docs/` only, because the server's package contains its guide:
 
 ```bash
 gh workflow run build.yml --ref master
 ```
 
-A minute on macOS costs a private repository about ten times as much as one on Linux. Add `-f macos=false` or `-f windows=false` to leave one out.
+While the repository is private, a minute on macOS costs about ten times as much as one on Linux.
 
 If macOS is cancelled with "The job was not acquired by Runner", GitHub had no free machine: choose *Re-run failed jobs*.
 
-## Make a release
+## Give the game to others
 
-```bash
-git tag v2026.12 && git push origin v2026.12
-```
-
-This makes a **draft** with all packages. Look at it on GitHub under *Releases* and publish it there. Before the repository or a release becomes public, read the lines marked "Not free" in `ASSETS.md`.
+Download the packages from the page of a run whose three builds have passed. Before the repository or a package becomes public, read the lines marked "Not free" in `ASSETS.md`.
 
 ## Make a package on your own computer
 

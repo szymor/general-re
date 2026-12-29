@@ -2,7 +2,7 @@
 
 A turn-based strategy game for Windows, Linux and macOS: a port of *The General* by NewGame Software (2000–2003), with a round world, network games and computer players written in Lua.
 
-- [Packages and releases](docs/packages.md), [running a server](docs/server.md)
+- [Packages and CI](docs/packages.md), [running a server](docs/server.md)
 - [The game's window](docs/client.md), [rules](docs/mechanics.md), [writing a computer player](docs/ai-api.md)
 
 To build it with the system's libraries (a C++20 compiler, CMake, wxWidgets, OpenSSL):
