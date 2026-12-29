@@ -2,7 +2,7 @@
 
 **You rule one country. Conquer all the others before they conquer you.**
 
-General is a turn-based strategy game for Windows, Linux and macOS. Grow grain, pay scientists, train generals and choose the right moment to march. You can play alone, with friends at one computer, or over the network.
+General is a turn-based strategy game for Windows and Linux. Grow grain, pay scientists, train generals and choose the right moment to march. You can play alone, with friends at one computer, or over the network.
 
 It is a new version of *The General* by NewGame Software (2000–2003): the same rules apart from some [corrected mistakes](docs/bugs.md), a modern interface, and a world that can now be round.
 
@@ -40,11 +40,12 @@ Download the newest version, unpack it and start the program:
 |---|---|---|
 | [**Windows**](https://github.com/szymor/general-re/releases/latest/download/general-windows-x86_64.zip) | `general.exe` | Windows 10 (version 1903) or newer, 64 bit |
 | [**Linux**](https://github.com/szymor/general-re/releases/latest/download/general-linux-x86_64.tar.gz) | `./general` | 64 bit, GTK 3, glibc 2.36 or newer (for example Debian 12 or Ubuntu 23.04) |
-| [**macOS**](https://github.com/szymor/general-re/releases/latest/download/general-macos.zip) | `General` | macOS 11 or newer, Apple or Intel processor |
 
-**Your system may warn you**, because the program is not signed. On Windows, choose *More info*, then *Run anyway*. On macOS, go to *System Settings → Privacy & Security* and choose *Open Anyway*.
+**Windows may warn you**, because the program is not signed. Choose *More info*, then *Run anyway*.
 
-The game has been played mostly on Linux so far. If something looks wrong on Windows or macOS, please [report it](https://github.com/szymor/general-re/issues).
+**On a Mac** there is no ready package, but you can [build the game yourself](docs/packages.md#macos).
+
+The game has been played mostly on Linux so far. If something looks wrong on Windows, please [report it](https://github.com/szymor/general-re/issues).
 
 ## Your first year
 

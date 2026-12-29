@@ -94,6 +94,7 @@ Each stage ends with something you can check. **Gate** means I stop for your app
 - Build and test on all three systems, then package the client for each and the server for Linux.
 - CI must pass a check that every file in `assets/` is listed in `ASSETS.md`.
 - **Done** on 2026-12-28: `.github/workflows/build.yml` builds, tests, packages and starts the game on Linux (Debian 12), Windows Server 2025 and macOS 15, for Apple and Intel processors. `packaging/` holds what the packages need. See [packages](packages.md).
+- **macOS left CI** on 2026-12-29 (owner's decision): GitHub had no free machines. The code still supports it, without automatic checks, and there is no ready package.
 - **Program icon:** a knight's helmet, chosen on 2026-12-28 from seven candidates, among them the original's icon.
 - **Licence:** GNU GPL 3.0 for the port's own work, chosen on 2026-12-29. It does not cover the original's music and texts.
 - Open: signing certificates.
@@ -143,7 +144,7 @@ For each item below I bring you candidates to view or listen to, with source and
 | Misread floating-point or AI code | Check against disassembly; compare with the running original |
 | Original hard to automate under Wine | Run individual original functions in an emulator, or compare results over many games |
 | Native controls differ between systems | Custom drawing for game-specific parts; check every screen on all three systems |
-| No Mac or Windows machine for testing here | CI runs the tests there and photographs the start page; you or testers must try the interface by hand |
+| No Mac or Windows machine for testing here | CI runs the tests on Windows and photographs the start page; you or testers must try the interface by hand |
 
 ## 8. Open, not blocking
 

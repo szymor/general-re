@@ -1,4 +1,4 @@
-# Builds, tests and packages the game on Linux, Windows and macOS for every push, except those that
+# Builds, tests and packages the game on Linux and Windows for every push, except those that
 # change only docs/. The packages are at the bottom of the page of each run. Those of master also
 # become the public release.
 name: Build
@@ -127,59 +127,12 @@ jobs:
           name: screen-windows
           path: build/screen-*.png
 
-  macos:
-    name: macOS
-    runs-on: macos-15
-    timeout-minutes: 60
-    env:
-      MACOSX_DEPLOYMENT_TARGET: '11.0'
-      ARCHITECTURES: arm64;x86_64
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install Ninja
-        run: which ninja || brew install --quiet ninja
-      - id: cache
-        uses: actions/cache/restore@v6
-        with:
-          path: dependencies
-          key: macos-${{ hashFiles('packaging/dependencies/**') }}
-      - name: Build the libraries
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          cmake -S packaging/dependencies -B build-dependencies -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_INSTALL_PREFIX=$DEPENDENCIES" "-DCMAKE_OSX_ARCHITECTURES=$ARCHITECTURES" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
-          cmake --build build-dependencies
-      - uses: actions/cache/save@v6
-        if: steps.cache.outputs.cache-hit != 'true'
-        with:
-          path: dependencies
-          key: macos-${{ hashFiles('packaging/dependencies/**') }}
-      - name: Build
-        run: |
-          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DGENERAL_DEPENDENCIES=$DEPENDENCIES" "-DGENERAL_COMMIT=${GITHUB_SHA::7}" "-DCMAKE_OSX_ARCHITECTURES=$ARCHITECTURES" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
-          cmake --build build
-      - name: Test
-        run: ctest --test-dir build --output-on-failure -j 2
-      - name: Package
-        run: cd build && cpack
-      - name: Start the packaged game
-        run: packaging/try.sh build/general-macos.zip build/screen-macos.png
-      - uses: actions/upload-artifact@v7
-        with:
-          name: general-macos
-          path: build/general-*.zip*
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: screen-macos
-          path: build/screen-*.png
-
   # One public release, "latest", which always holds the newest packages of master. The old one stays
   # until the new one is complete, and is then removed together with its tag.
   release:
     name: Release
     if: github.ref == 'refs/heads/master'
-    needs: [linux, windows, macos]
+    needs: [linux, windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -197,7 +150,7 @@ jobs:
         shell: bash
         run: |
           releases="repos/$GH_REPO/releases"
-          for file in general-windows-x86_64.zip general-macos.zip general-linux-x86_64.tar.gz general-server-linux-x86_64.tar.gz; do
+          for file in general-windows-x86_64.zip general-linux-x86_64.tar.gz general-server-linux-x86_64.tar.gz; do
             test -s "packages/$file"
           done
           # An old run that is started again must not replace a newer release.
