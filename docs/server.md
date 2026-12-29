@@ -71,11 +71,13 @@ This prints `HOST:24545#` and the fingerprint of the server's key. Replace `HOST
 
 The part after `#` is optional, but with it even the first connection is safe from somebody pretending to be your server. Without it, the program accepts the key it meets first and warns if it ever changes.
 
-To suggest your server to everybody who gets the game from you, build the game with `-DGENERAL_DEFAULT_SERVER="HOST:24545#FINGERPRINT"`. Then keep a safe copy of the server's data folder: with a new key, players could not connect until they have the new fingerprint.
+To suggest your server to everybody who gets the game from you, build the game with `-DGENERAL_DEFAULT_SERVER="HOST:24545#FINGERPRINT"`. Then keep a safe copy of the server's data folder: with a new key, the game warns the players and asks whether they trust it.
 
 ## The official server
 
-The game suggests `vps-c44a76f3.vps.ovh.net:24545#5r0ElX6y0Y5R5dPf_Wa39PxOg2bX7P3K6T3QqdIQhdc` unless it is built with another address. The server was installed there from the ready package on 29 December 2026, with the usual options. If its `key.pem` is ever lost or replaced, the new fingerprint has to go into `CMakeLists.txt` and the players need a new version of the game or the new line.
+The game suggests `vps-c44a76f3.vps.ovh.net:24545#5r0ElX6y0Y5R5dPf_Wa39PxOg2bX7P3K6T3QqdIQhdc` unless it is built with another address. The server was installed there from the ready package on 29 December 2026, with the usual options. If its `key.pem` is ever lost or replaced, the new fingerprint has to go into `CMakeLists.txt`. Players with an older version of the game are warned and asked whether they trust the new key; a version that knows it does not ask.
+
+The page *Network game* shows only the name of the server; the game knows its fingerprint, so that already the first connection is checked. The button *Official server* brings the address back after a player has used another one.
 
 ## Options
 
@@ -129,4 +131,4 @@ Restarting does no harm: running games are saved, including this year's orders, 
 | *There is no connection*, at once | The server is not running, or uses another port |
 | *Another version of the game* | Update the server or the player's program |
 | *Too many connections from your address* | More than 10 players behind one address: raise `--connections-per-address` |
-| *Different key than last time* | `key.pem` was lost or replaced. If that was you, the players can accept the new key |
+| *Different key than expected* | `key.pem` was lost or replaced. If that was you, the players can accept the new key |

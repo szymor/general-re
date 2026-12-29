@@ -190,6 +190,16 @@ std::string Address::text() const {
   return (brackets ? "[" + host + "]" : host) + (port == kDefaultPort ? "" : ":" + std::to_string(port));
 }
 
+bool Address::leadsTo(const Address& server) const {
+  const auto plain = [](std::string name) {
+    if (name.ends_with('.')) name.pop_back();
+    for (char& c : name)
+      if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    return name;
+  };
+  return port == server.port && plain(host) == plain(server.host) && (fingerprint.empty() || fingerprint == server.fingerprint);
+}
+
 Dialer::Dialer(asio::io_context& io, Done done) : io_(io), resolver_(io), pause_(io), limit_(io), done_(std::move(done)) {}
 
 void Dialer::start(const Address& address, Milliseconds limit) {

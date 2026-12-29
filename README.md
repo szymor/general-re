@@ -59,7 +59,7 @@ Keep an eye on the *Outlook* on the Economy page: it warns you before you run ou
 
 ## Play over the network
 
-Choose **Network game**, enter your name and press **Connect**. The address of the official server is already filled in. Create a room or join one; nobody has to change anything in a router.
+Choose **Network game**, enter your name and press **Connect**. The address of the official server is already filled in; if you have used another one, the button **Official server** brings it back. Create a room or join one; nobody has to change anything in a router.
 
 You can also [run your own server](docs/server.md).
 

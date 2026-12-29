@@ -38,4 +38,7 @@ wxWindow* makeWaitingPage(MainFrame& frame);
 
 std::string clockText(int seconds);  // 1:05
 
+// The server built into the program, with its fingerprint; without a host if there is none.
+const net::Address& officialServer();
+
 }  // namespace general::ui

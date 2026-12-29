@@ -322,7 +322,9 @@ void MainFrame::showNetwork() {
   }
 }
 
-std::string MainFrame::knownFingerprint(const net::Address& address) const { return settings.text("server." + address.text(), ""); }
+std::string MainFrame::knownFingerprint(const net::Address& address) const {
+  return settings.text("server." + address.text(), address.leadsTo(officialServer()) ? officialServer().fingerprint : "");
+}
 
 void MainFrame::connectTo(const net::Address& address) { network->connect(address, knownFingerprint(address)); }
 
@@ -367,9 +369,12 @@ void MainFrame::networkChanged(NetworkClient::Change change) {
     case Change::WrongServer: {
       const auto address = network->address();
       const auto ticket = network->ticket();
-      if (!address.fingerprint.empty() || !ask(this, tr("net.wrong.server", address.text(), network->serverFingerprint), true))
+      // A new version of the program may know a new key of the official server.
+      const bool official = address.leadsTo(officialServer()) && network->serverFingerprint == officialServer().fingerprint;
+      if (!official && (!address.fingerprint.empty() || !ask(this, tr("net.wrong.server", address.text(), network->serverFingerprint), true)))
         return showConnect(tr("net.wrong.server.note"));
       settings.set("server." + address.text(), network->serverFingerprint);
+      settings.write();
       if (ticket) return network->resume(*ticket, network->serverFingerprint);
       return network->connect(address, network->serverFingerprint);
     }

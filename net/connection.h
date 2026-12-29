@@ -69,6 +69,8 @@ struct Address {
 
   static bool parse(const std::string& text, Address& address);
   std::string text() const;  // without the fingerprint and the usual port
+  // Whether this leads to `server`, whose fingerprint is known, and names no other one.
+  bool leadsTo(const Address& server) const;
 };
 
 // Tries all addresses of a host, IPv6 first and the next one after a quarter of a second,

@@ -16,6 +16,15 @@ using Stage = NetworkClient::Stage;
 
 std::string clockText(int seconds) { return u(wxString::Format("%d:%02d", seconds / 60, seconds % 60)); }
 
+const net::Address& officialServer() {
+  static const net::Address server = [] {
+    net::Address a;
+    net::Address::parse(GENERAL_DEFAULT_SERVER, a);
+    return a;
+  }();
+  return server;
+}
+
 namespace {
 
 std::string trimmed(const wxTextCtrl* field) { return u(field->GetValue().Trim().Trim(false)); }
@@ -38,17 +47,27 @@ public:
     auto* all = new wxBoxSizer(wxVERTICAL);
     all->AddStretchSpacer();
     auto* card = new Card(this, tr("start.network"));
-    const auto field = [&](const char* title, wxTextCtrl*& control, const std::string& value, int letters) {
+    const auto field = [&](const char* title, wxTextCtrl*& control, const std::string& value, int letters, Button* beside = nullptr) {
       card->body()->Add(new Label(card, tr(title), 1.0, true), 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(8));
       control = textField(card, value);
       control->SetMaxLength(static_cast<unsigned long>(letters));
-      card->body()->Add(control, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(8));
+      auto* line = new wxBoxSizer(wxHORIZONTAL);
+      line->Add(control, 1, wxALIGN_CENTRE_VERTICAL);
+      if (beside != nullptr) line->Add(beside, 0, wxALIGN_CENTRE_VERTICAL | wxLEFT, FromDIP(kGap));
+      card->body()->Add(line, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(8));
     };
     const auto known = frame.settings.text("net.address", "");
-    field("net.address", address_, known.empty() ? GENERAL_DEFAULT_SERVER : known, 320);
+    const bool hasOfficial = !officialServer().host.empty();
+    if (hasOfficial) official_ = new Button(card, tr("net.official"), Icon::None, [this] { suggestOfficial(); });
+    field("net.address", address_, known.empty() && hasOfficial ? officialServer().text() : known, 320, official_);
+    address_->Bind(wxEVT_TEXT, [this](wxCommandEvent& e) {
+      showWhetherOfficial();
+      e.Skip();
+    });
+    showWhetherOfficial();
     address_->SetToolTip(w(tr("net.address.tip")));
     field("net.nickname", name_, frame.settings.text("net.nickname", ""), net::kNicknameLetters);
-    status_ = wrapped(card, note.empty() ? tr("net.address.tip") : note, 60, note.empty() ? colour::quiet : colour::bad);
+    status_ = wrapped(card, note, 60, colour::bad);  // room for what goes on; empty at first
     card->body()->Add(status_, 0, wxEXPAND | wxALL, FromDIP(8));
     auto* row = new wxBoxSizer(wxHORIZONTAL);
     row->Add(connect_ = new Button(card, tr("net.connect"), Icon::Globe, [this] { connect(); }), 0, wxRIGHT, FromDIP(kGap));
@@ -87,17 +106,29 @@ private:
     const auto name = trimmed(name_);
     if (!net::Address::parse(trimmed(address_), address)) return status_->set(tr("net.address.wrong"), colour::bad);
     if (name.empty()) return status_->set(tr("refused.net.5"), colour::bad);
-    // The suggested server is not kept, so that a later version can suggest another one.
-    const auto typed = trimmed(address_);
-    frame_.settings.set("net.address", typed == GENERAL_DEFAULT_SERVER ? "" : typed);
+    // The official server is not kept, so that a later version can suggest another one.
+    frame_.settings.set("net.address", address.leadsTo(officialServer()) ? "" : trimmed(address_));
     frame_.settings.set("net.nickname", name);
     frame_.connectTo(address);
     changed(Change::Room);
   }
+
+  void suggestOfficial() {
+    address_->SetValue(w(officialServer().text()));
+    address_->SetInsertionPoint(0);
+    name_->SetFocus();
+    name_->SetInsertionPointEnd();
+  }
+
+  void showWhetherOfficial() {
+    net::Address address;
+    if (official_ != nullptr) official_->Enable(!net::Address::parse(trimmed(address_), address) || !address.leadsTo(officialServer()));
+  }
+
   MainFrame& frame_;
   wxTextCtrl *address_, *name_;
   Label* status_;
-  Button *connect_, *return_ = nullptr;
+  Button *connect_, *return_ = nullptr, *official_ = nullptr;
 };
 
 // --- The list of rooms ---

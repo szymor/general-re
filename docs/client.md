@@ -16,7 +16,7 @@ cmake -B build -G Ninja && cmake --build build
 
 `-DGENERAL_BUILD_CLIENT=OFF` leaves the window out. So far it has been built and tried only on Linux with GTK 3.
 
-`-DGENERAL_DEFAULT_SERVER=HOST` sets the server that the page *Network game* suggests, with `:PORT` and `#FINGERPRINT` if needed; an empty value suggests none. Players can type another address, which the game remembers.
+`-DGENERAL_DEFAULT_SERVER=HOST` sets the server that the page *Network game* suggests, with `:PORT` and `#FINGERPRINT` if needed; an empty value suggests none. The page shows it without the fingerprint, but the game knows it and warns if the server shows another one. Players can type another address, which the game remembers; the button *Official server* brings back the suggested one.
 
 ## Files of the player
 

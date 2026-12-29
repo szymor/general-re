@@ -271,6 +271,21 @@ TEST(Addresses, AreUnderstood) {
   for (const char* bad : {"", ":5", "a:", "a:0", "a:70000", "a:5x", "[::1", "[::1]x", "a b", "a#short", "http://a"}) EXPECT_FALSE(Address::parse(bad, a)) << bad;
 }
 
+TEST(Addresses, LeadToAKnownServer) {
+  const std::string print(43, 'A'), other(43, 'B');
+  Address server, a;
+  ASSERT_TRUE(Address::parse("game.example.org:24545#" + print, server));
+  for (const auto& same : {std::string("game.example.org"), std::string("Game.Example.ORG."), "game.example.org:24545#" + print}) {
+    ASSERT_TRUE(Address::parse(same, a));
+    EXPECT_TRUE(a.leadsTo(server)) << same;
+  }
+  // Another key is somebody's wish, not a mistake.
+  for (const auto& different : {std::string("game.example.org:24546"), std::string("example.org"), "game.example.org#" + other}) {
+    ASSERT_TRUE(Address::parse(different, a));
+    EXPECT_FALSE(a.leadsTo(server)) << different;
+  }
+}
+
 TEST(Crypto, ProtectsPasswords) {
   const auto hash = hashPassword("secret");
   EXPECT_NE(hash, hashPassword("secret"));
