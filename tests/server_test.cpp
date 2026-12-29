@@ -316,14 +316,13 @@ TEST(Placement, FollowsTheOptions) {
   EXPECT_EQ(countries.size(), 20u);
 }
 
-// The heart of it: a network game goes exactly like a local one with the same orders.
-TEST(Network, PlaysLikeALocalGame) {
+// Adds the number of battles that can be read on the last page of the game.
+static void playBesideALocalGame(std::size_t& described) {
   TestServer server;
   Clients clients;
   startGame(clients, server, 3, roomOptions());
   Session local(server.world().state);
   const ScriptLibrary library;
-  std::size_t described = 0;
   for (int years = 0; years < 120 && !local.isOver(); ++years) {
     const int year = local.state.year;
     for (auto& c : clients.all) {
@@ -357,9 +356,16 @@ TEST(Network, PlaysLikeALocalGame) {
   }
   for (auto& c : clients.all) EXPECT_EQ(c->corrections, 0);
   ASSERT_TRUE(local.isOver());
-  EXPECT_GT(described, 0u);
   ASSERT_TRUE(clients.until([&] { return clients.all[0]->stage() == Stage::Over; }));
   EXPECT_EQ(clients.all[0]->session->state.history, local.state.history);
+}
+
+// The heart of it: a network game goes exactly like a local one with the same orders.
+TEST(Network, PlaysLikeALocalGame) {
+  // Every game is another one, and a few end with a year without battles.
+  std::size_t described = 0;
+  for (int games = 0; games < 10 && described == 0 && !HasFailure(); ++games) playBesideALocalGame(described);
+  EXPECT_GT(described, 0u);
 }
 
 TEST(Network, WorksOverIPv4AndIPv6) {

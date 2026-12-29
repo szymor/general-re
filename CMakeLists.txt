@@ -10,7 +10,8 @@ endif()
 
 option(GENERAL_BUILD_TESTS "Build the tests" ON)
 option(GENERAL_BUILD_CLIENT "Build the game window (needs wxWidgets)" ON)
-set(GENERAL_DEFAULT_SERVER "vps-c44a76f3.vps.ovh.net" CACHE STRING "Server suggested for network games: HOST, HOST:PORT or HOST:PORT#FINGERPRINT; may be empty")
+# The official server; the part after "#" is the fingerprint of its key (docs/server.md).
+set(GENERAL_DEFAULT_SERVER "vps-c44a76f3.vps.ovh.net:24545#5r0ElX6y0Y5R5dPf_Wa39PxOg2bX7P3K6T3QqdIQhdc" CACHE STRING "Server suggested for network games: HOST, HOST:PORT or HOST:PORT#FINGERPRINT; may be empty")
 set(GENERAL_DEPENDENCIES "" CACHE PATH "Folder made by packaging/dependencies, for packages that run on other computers")
 option(GENERAL_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
 

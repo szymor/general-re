@@ -1,0 +1,4 @@
+#pragma once
+// Made by CMake from the setting of the same name. Not a compiler option, because CMake
+// drops those that contain "#", which comes before a fingerprint.
+#define GENERAL_DEFAULT_SERVER "@GENERAL_DEFAULT_SERVER@"

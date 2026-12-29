@@ -6,6 +6,7 @@
 
 #include "client/core/orders.h"
 #include "client/core/texts.h"
+#include "default_server.h"
 #include "engine/game.h"
 
 namespace general::ui {
@@ -63,6 +64,12 @@ public:
     Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent& e) {
       if (e.GetKeyCode() == WXK_RETURN && connect_->IsEnabled() && (address_->HasFocus() || name_->HasFocus())) connect();
       else e.Skip();
+    });
+    // The address is usually right already, and is seen from its beginning without the focus.
+    CallAfter([this] {
+      name_->SetFocus();
+      name_->SetInsertionPointEnd();
+      address_->SetInsertionPoint(0);
     });
     changed(Change::Room);
   }

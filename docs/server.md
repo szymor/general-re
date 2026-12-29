@@ -73,6 +73,10 @@ The part after `#` is optional, but with it even the first connection is safe fr
 
 To suggest your server to everybody who gets the game from you, build the game with `-DGENERAL_DEFAULT_SERVER="HOST:24545#FINGERPRINT"`. Then keep a safe copy of the server's data folder: with a new key, players could not connect until they have the new fingerprint.
 
+## The official server
+
+The game suggests `vps-c44a76f3.vps.ovh.net:24545#5r0ElX6y0Y5R5dPf_Wa39PxOg2bX7P3K6T3QqdIQhdc` unless it is built with another address. The server was installed there from the ready package on 29 December 2026, with the usual options. If its `key.pem` is ever lost or replaced, the new fingerprint has to go into `CMakeLists.txt` and the players need a new version of the game or the new line.
+
 ## Options
 
 `general-server --help` lists all of them. To change them for the service:

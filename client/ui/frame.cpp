@@ -374,7 +374,13 @@ void MainFrame::networkChanged(NetworkClient::Change change) {
       return network->connect(address, network->serverFingerprint);
     }
     case Change::Failed: return showConnect(tr("net.failed", network->address().text(), network->error));
-    case Change::Connected: return showNetwork();
+    case Change::Connected:
+      // Also a fingerprint that came with the address: a ticket contains none.
+      if (knownFingerprint(network->address()) != network->serverFingerprint) {
+        settings.set("server." + network->address().text(), network->serverFingerprint);
+        settings.write();
+      }
+      return showNetwork();
     case Change::Entered:
       settings.set("net.ticket", network->ticket()->text());
       settings.write();
