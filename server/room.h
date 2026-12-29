@@ -114,8 +114,7 @@ private:
   bool busy_ = false, starting_ = false, processing_ = false, stopped_ = false, closed_ = false;
   std::vector<std::function<void()>> waiting_;
   std::optional<Clock::time_point> deadline_, pausedAt_;
-  Clock::time_point emptySince_ = Clock::now();
-  std::int64_t lastSeen_ = 0;  // seconds since 1970; somebody was connected
+  Clock::time_point emptySince_ = Clock::now();  // nobody is connected
 };
 
 }  // namespace general::server

@@ -63,7 +63,8 @@ Placement conditions that a map cannot meet are dropped one after another, as if
 | Still absent in later years | Nobody waits; the computer plays |
 | The player returns | They take over at once. If the computer has not played this year yet, they can still give orders |
 | *Leave the game* | Like a lost connection, but nobody waits. *Return to the game* works as long as the game runs |
-| No player whose country still exists is connected | The game pauses. After 14 days the room is deleted |
+| No player whose country still exists is connected | The game pauses. Whoever returns first waits for the others as after a lost connection |
+| Nobody at all is connected for 15 minutes | The room is deleted. After a restart of the server the 15 minutes begin again |
 | Removed by the host | The computer keeps the country; the token no longer works |
 | Country destroyed | The player may stay and chat, and still sees who fought whom |
 

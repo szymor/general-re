@@ -80,25 +80,33 @@ Server::Server(asio::io_context& io, Config config, ScriptLibrary library)
   tls_ = std::make_unique<asio::ssl::context>(net::serverContext(identity));
 
   // One socket each, because a shared one works differently on every system.
-  port_ = config_.port;
   std::string problem;
-  for (const auto& protocol : {tcp::v6(), tcp::v4()}) {
-    std::error_code e;
-    tcp::acceptor acceptor(io_);
-    acceptor.open(protocol, e);
-    if (!e && protocol == tcp::v6()) acceptor.set_option(asio::ip::v6_only(true), e);
+  bool taken = true;
+  for (int attempt = 0; attempt < 20 && taken; ++attempt) {
+    taken = false;
+    port_ = config_.port;
+    acceptors_.clear();
+    for (const auto& protocol : {tcp::v6(), tcp::v4()}) {
+      std::error_code e;
+      tcp::acceptor acceptor(io_);
+      acceptor.open(protocol, e);
+      if (!e && protocol == tcp::v6()) acceptor.set_option(asio::ip::v6_only(true), e);
 #ifndef _WIN32
-    if (!e) acceptor.set_option(asio::socket_base::reuse_address(true), e);
+      if (!e) acceptor.set_option(asio::socket_base::reuse_address(true), e);
 #endif
-    if (!e) acceptor.bind({protocol, port_}, e);
-    if (!e) acceptor.listen(asio::socket_base::max_listen_connections, e);
-    if (e) {
-      problem = e.message();
-      config_.log(std::string(protocol == tcp::v6() ? "IPv6" : "IPv4") + " is not available: " + problem);
-      continue;
+      if (!e) acceptor.bind({protocol, port_}, e);
+      if (!e) acceptor.listen(asio::socket_base::max_listen_connections, e);
+      if (e) {
+        problem = e.message();
+        // Any port will do, but it has to be free for both.
+        taken = config_.port == 0 && port_ != 0 && e == asio::error::address_in_use;
+        if (taken) break;
+        config_.log(std::string(protocol == tcp::v6() ? "IPv6" : "IPv4") + " is not available: " + problem);
+        continue;
+      }
+      port_ = acceptor.local_endpoint().port();
+      acceptors_.push_back(std::move(acceptor));
     }
-    port_ = acceptor.local_endpoint().port();
-    acceptors_.push_back(std::move(acceptor));
   }
   if (acceptors_.empty()) throw std::runtime_error("cannot listen on port " + std::to_string(config_.port) + ": " + problem);
   loadRooms();

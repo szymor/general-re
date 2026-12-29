@@ -17,8 +17,6 @@ using net::Phase;
 
 namespace {
 
-std::int64_t now() { return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count(); }
-
 // "a" and "A" would be confused in a list.
 std::string folded(std::string s) {
   for (char& c : s)
@@ -198,7 +196,6 @@ std::optional<Reason> Room::rejoin(const Link& link, const std::string& token, i
     p.missed = false;
     player = p.id;
     link->send(encode(net::Joined{id_, p.id, token}));
-    lastSeen_ = now();
     sendState();
     whenFree([this, id = p.id] {
       if (auto* back = find(id)) sendTo(*back);
@@ -252,7 +249,6 @@ void Room::lost(int player, const Link& link) {
   p->link.reset();
   p->lostAt = Clock::now();
   p->ready = false;
-  lastSeen_ = now();
   if (std::none_of(players_.begin(), players_.end(), [](const auto& q) { return q.link != nullptr; })) emptySince_ = Clock::now();
   sendState();
 }
@@ -303,7 +299,6 @@ std::optional<Reason> Room::start(int player) {
       }
     }
     phase_ = Phase::Playing;
-    lastSeen_ = now();
     beginYear();
   });
   return {};
@@ -453,6 +448,13 @@ void Room::check() {
   }
   if (pausedAt_) {
     if (deadline_) *deadline_ += time - *pausedAt_;
+    // After a break the first one back waits for the others as if they had just been lost.
+    for (auto& p : players_) {
+      if (p.link) continue;
+      p.lostAt = time;
+      if (time - *pausedAt_ >= house_.config().grace) p.missed = false;
+    }
+    everybody = false;
     pausedAt_.reset();
     sendTurn();
   }
@@ -516,8 +518,8 @@ void Room::tick() {
     }
   }
   if (players_.empty() || (phase_ == Phase::Over && !connected && time - emptySince_ > config.emptyRoom)) return close(Reason::RoomClosed);
-  if (connected) lastSeen_ = now();
-  else if (phase_ == Phase::Playing && !busy_ && now() - lastSeen_ > config.abandoned.count()) {
+  if (connected) emptySince_ = time;
+  else if (phase_ == Phase::Playing && !busy_ && time - emptySince_ > config.abandoned) {
     erase();
     return close(Reason::RoomClosed);
   }
@@ -563,8 +565,6 @@ std::string Room::save() const {
   out.bytes(passwordHash_, 100);
   out.raw(static_cast<std::uint32_t>(host_), 4);
   out.raw(static_cast<std::uint32_t>(nextPlayer_), 4);
-  out.raw(static_cast<std::uint32_t>(lastSeen_), 4);
-  out.raw(static_cast<std::uint32_t>(static_cast<std::uint64_t>(lastSeen_) >> 32), 4);
   out.raw(static_cast<std::uint32_t>(players_.size()), 1);
   for (const auto& p : players_) {
     out.raw(static_cast<std::uint32_t>(p.id), 4);
@@ -601,8 +601,6 @@ std::shared_ptr<Room> Room::load(House& house, const std::string& data) {
   auto room = std::make_shared<Room>(house, id, options, password, "");
   room->host_ = static_cast<int>(in.raw(4));
   room->nextPlayer_ = static_cast<int>(in.raw(4));
-  const std::uint64_t low = in.raw(4), high = in.raw(4);
-  room->lastSeen_ = static_cast<std::int64_t>(low | high << 32);
   const int players = static_cast<int>(in.raw(1));
   const auto time = Clock::now();
   for (int i = 0; i < players; ++i) {

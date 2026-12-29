@@ -108,7 +108,7 @@ Restarting does no harm: running games are saved, including this year's orders, 
 | Log | `journalctl -u general-server`. It contains players' addresses and events of rooms, but no conversations or passwords. The settings of your journal decide how long it is kept |
 | Backup | The folder `/var/lib/general`. `key.pem` is the server's identity: whoever has it can pretend to be your server, and without it players are warned about a changed key. `room-*.save` are the games |
 | Updates | Install the new package or build again, then restart. Players need the same version of the protocol; the program tells them if it differs. If a new version cannot read a saved game, it says so in the log and leaves the file alone |
-| Old games | Removed when nobody has connected for 14 days; finished ones after an hour without players |
+| Old games | Removed when nobody has been connected for 15 minutes, counted again after a restart; finished ones after an hour without players |
 | Removing | `sudo systemctl disable --now general-server`, then delete the program, the service file and `/var/lib/general` |
 
 **What you can see.** Whoever runs the server can see everything in the games, including hidden information and conversations while they last. If you play yourself, the others have to trust you.

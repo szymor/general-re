@@ -742,6 +742,76 @@ TEST(Network, FindsANewHostAndPauses) {
   ASSERT_TRUE(clients.until([&] { return a.session->state.year > year; }));
 }
 
+TEST(Network, AllComeBackToTheirOwnCountries) {
+  auto config = quickConfig();
+  config.grace = 1500ms;
+  TestServer server(config);
+  Clients clients;
+  auto options = roomOptions(5);
+  options.countries = 10;
+  startGame(clients, server, 5, options);
+  std::vector<Ticket> tickets;
+  std::vector<int> countries;
+  for (auto& c : clients.all) {
+    c->endTurn(true);
+    tickets.push_back(*c->ticket());
+    countries.push_back(c->session->current);
+  }
+  ASSERT_TRUE(clients.until([&] { return std::all_of(clients.all.begin(), clients.all.end(), [](const auto& c) { return c->session->state.year == 2; }); }));
+  // One leaves on purpose, the others lose their connection, for longer than anybody would wait.
+  clients.all[0]->leaveRoom();
+  clients.run(50ms);
+  for (auto& c : clients.all) c->disconnect();
+  clients.run(config.grace + 500ms);
+  EXPECT_EQ(server.world().state.year, 2);
+  // Back in another order and from other programs. The first one is quick and still has to wait.
+  Clients back;
+  back.all.resize(5);
+  for (auto& c : back.all) c = std::make_unique<NetworkClient>();
+  for (std::size_t i : {3u, 0u, 4u, 2u, 1u}) {
+    auto& c = *back.all[i];
+    c.resume(tickets[i], "");
+    ASSERT_TRUE(back.until([&] { return c.session != nullptr; }));
+    EXPECT_EQ(c.session->current, countries[i]);
+    EXPECT_EQ(c.session->state.country(countries[i]).ruler, "P" + std::to_string(i));
+    EXPECT_EQ(c.session->state.year, 2);
+    c.endTurn(true);
+    back.run(20ms);
+  }
+  ASSERT_TRUE(back.until([&] { return std::all_of(back.all.begin(), back.all.end(), [](const auto& c) { return c->session->state.year == 3; }); }));
+}
+
+TEST(Network, AbandonedGamesAreDeleted) {
+  auto config = quickConfig();
+  config.dataFolder = temporaryFolder("abandoned");
+  config.abandoned = 600ms;
+  const auto saved = [&] {
+    int n = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(config.dataFolder)) n += entry.path().filename().string().starts_with("room-");
+    return n;
+  };
+  auto server = std::make_unique<TestServer>(config);
+  const auto rooms = [&] { return server->ask([](auto& s) { return s.rooms().size(); }); };
+  Clients clients;
+  startGame(clients, *server, 2, roomOptions(2));
+  // Not while anybody is there.
+  clients.all[1]->disconnect();
+  clients.run(900ms);
+  EXPECT_EQ(rooms(), 1u);
+  clients.all[0]->disconnect();
+  clients.run(100ms);
+  EXPECT_EQ(saved(), 1);
+  // The time during which the server is off does not count.
+  server.reset();
+  clients.run(700ms);
+  server = std::make_unique<TestServer>(config);
+  EXPECT_EQ(rooms(), 1u);
+  EXPECT_TRUE(clients.until([&] { return rooms() == 0; }));
+  EXPECT_EQ(saved(), 0);
+  server.reset();
+  std::filesystem::remove_all(config.dataFolder);
+}
+
 TEST(Limits, StopStrangers) {
   auto config = quickConfig();
   config.connection.handshake = 1s;

@@ -29,7 +29,7 @@ struct Config {
   Milliseconds grace{120'000};         // the others wait this long for somebody who is lost
   Milliseconds hostAbsence{300'000};   // then somebody else becomes host
   Milliseconds emptyRoom{3'600'000};   // a finished game without players is removed
-  std::chrono::seconds abandoned{14 * 24 * 3600};  // so is a running one
+  Milliseconds abandoned{900'000};     // so is a running one
   Milliseconds minute{60'000};         // of turn length
   Milliseconds tick{250};
   std::function<void(const std::string&)> log = [](const std::string&) {};
