@@ -34,15 +34,13 @@ Each turn is one year. Everybody gives orders, and then everything happens at on
 
 ## Get the game
 
-1. Open the [list of builds](https://github.com/szymor/general-re/actions/workflows/build.yml?query=is%3Asuccess) and choose the newest one. You need to be signed in to GitHub.
-2. At the bottom of its page, under *Artifacts*, download `general-windows`, `general-linux` or `general-macos`. If yours is missing, look in an older build.
-3. Unpack the download, and then the package inside it.
+Download the newest version, unpack it and start the program:
 
-| System | Start | Needs |
+| Download | Start | Needs |
 |---|---|---|
-| Windows | `general.exe` | Windows 10 (version 1903) or newer, 64 bit |
-| Linux | `./general` | 64 bit, GTK 3, glibc 2.36 or newer (for example Debian 12 or Ubuntu 23.04) |
-| macOS | `General` | macOS 11 or newer, Apple or Intel processor |
+| [**Windows**](https://github.com/szymor/general-re/releases/latest/download/general-windows-x86_64.zip) | `general.exe` | Windows 10 (version 1903) or newer, 64 bit |
+| [**Linux**](https://github.com/szymor/general-re/releases/latest/download/general-linux-x86_64.tar.gz) | `./general` | 64 bit, GTK 3, glibc 2.36 or newer (for example Debian 12 or Ubuntu 23.04) |
+| [**macOS**](https://github.com/szymor/general-re/releases/latest/download/general-macos.zip) | `General` | macOS 11 or newer, Apple or Intel processor |
 
 **Your system may warn you**, because the program is not signed. On Windows, choose *More info*, then *Run anyway*. On macOS, go to *System Settings → Privacy & Security* and choose *Open Anyway*.
 

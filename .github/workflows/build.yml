@@ -1,5 +1,6 @@
 # Builds, tests and packages the game on Linux, Windows and macOS for every push, except those that
-# change only docs/. The packages are at the bottom of the page of each run.
+# change only docs/. The packages are at the bottom of the page of each run. Those of master also
+# become the public release.
 name: Build
 
 on:
@@ -172,3 +173,47 @@ jobs:
         with:
           name: screen-macos
           path: build/screen-*.png
+
+  # One public release, "latest", which always holds the newest packages of master. The old one stays
+  # until the new one is complete, and is then removed together with its tag.
+  release:
+    name: Release
+    if: github.ref == 'refs/heads/master'
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: general-*
+          merge-multiple: true
+          path: packages
+      - name: Replace the release
+        shell: bash
+        run: |
+          releases="repos/$GH_REPO/releases"
+          for file in general-windows-x86_64.zip general-macos.zip general-linux-x86_64.tar.gz general-server-linux-x86_64.tar.gz; do
+            test -s "packages/$file"
+          done
+          # An old run that is started again must not replace a newer release.
+          if gh release view latest > /dev/null 2>&1; then
+            if [ "$(gh api "repos/$GH_REPO/compare/latest...$GITHUB_SHA" --jq .status)" = behind ]; then
+              echo "The release is newer than this build."
+              exit 0
+            fi
+          fi
+          # Left over from runs that were cancelled.
+          gh api --paginate "$releases" --jq '.[] | select(.draft and (.tag_name | startswith("build-"))) | .id' |
+            while read -r id; do gh api -X DELETE "$releases/$id"; done
+          draft="build-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          gh release create "$draft" packages/* --draft --target "$GITHUB_SHA" --title "Latest build" \
+            --notes "Built from ${GITHUB_SHA::7} on $(date -u +%F). Every new build replaces this one. [How to start the game](https://github.com/$GH_REPO#get-the-game)"
+          id=$(gh api --paginate "$releases" --jq ".[] | select(.tag_name == \"$draft\") | .id")
+          test -n "$id"
+          if gh release view latest > /dev/null 2>&1; then gh release delete latest --cleanup-tag --yes; fi
+          gh api -X PATCH "$releases/$id" -f tag_name=latest -f "target_commitish=$GITHUB_SHA" -F draft=false -f make_latest=true --jq .html_url
