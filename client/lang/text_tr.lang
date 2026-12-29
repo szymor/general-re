@@ -305,6 +305,7 @@ option.die_after_move.text = Açık: yaşlı bir generalin öldüğü yıl son e
 option.population_to_winner = Yok edilen ülkenin halkı kazananın olur
 option.population_to_winner.text = Açık: bir ülkeyi yok eden, köylülerini de alır. Kapalı: köylüler ülkeyle birlikte yok olur.
 ai.advanced = Gelişmiş
+ai.strategist = Strateji ustası
 ai.standard = Standart
 
 graphs.show = Göster

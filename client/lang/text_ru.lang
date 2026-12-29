@@ -305,6 +305,7 @@ option.die_after_move.text = Включено: в год смерти старо
 option.population_to_winner = Жители уничтоженной страны достаются победителю
 option.population_to_winner.text = Включено: уничтоживший страну получает и её крестьян. Выключено: они пропадают вместе с ней.
 ai.advanced = Улучшенный
+ai.strategist = Стратег
 ai.standard = Стандартный
 
 graphs.show = Показать

@@ -177,6 +177,34 @@ int generals(lua_State* L) {
   return 1;
 }
 
+// Last year's battles. As for humans, only the two sides know more than who fought.
+int battles(lua_State* L) {
+  auto& h = host(L);
+  lua_newtable(L);
+  int n = 0;
+  for (const auto& b : h.state.battles) {
+    lua_createtable(L, 0, 14);
+    set(L, "attacker", b.attacker);
+    set(L, "defender", b.defender);
+    if (b.attacker == h.country || b.defender == h.country) {
+      static const char* const results[] = {"attacker won", "defender won", "draw"};
+      set(L, "result", results[b.result]);
+      set(L, "border", static_cast<int>(b.border));
+      set(L, "prepared", static_cast<int>(b.prepared));
+      set(L, "attackers", b.attackers);
+      set(L, "defenders", b.defenders);
+      set(L, "attackers_left", b.attackersLeft);
+      set(L, "defenders_left", b.defendersLeft);
+      set(L, "attacker_morale", b.attackerMorale);
+      set(L, "defender_morale", b.defenderMorale);
+      set(L, "rounds", b.rounds);
+      set(L, "land", b.land);
+    }
+    lua_rawseti(L, -2, ++n);
+  }
+  return 1;
+}
+
 int troops(lua_State* L) {
   auto& h = host(L);
   const int target = argument(L, 1);
@@ -398,6 +426,7 @@ void openGame(lua_State* L, Host& h) {
       {"own", ownCountry},
       {"neighbours", neighbours},
       {"generals", generals},
+      {"battles", battles},
       {"troops", troops},
       {"scientist_wages", scientistWagesOf},
       {"soldier_wages", soldierWagesOf},
@@ -444,13 +473,18 @@ void openGame(lua_State* L, Host& h) {
     set(L, "skill", kOrderRequirements[i].skill);
     set(L, "general_morale", kOrderRequirements[i].generalMorale);
     set(L, "soldiers_morale", kOrderRequirements[i].soldiersMorale);
-    lua_newtable(L);  // damage[enemy's last order][troop type]
-    for (std::size_t j = 1; j <= kBattleOrders; ++j) {
+    const auto table = [&](const char* name, auto effect) {  // [enemy's last order][troop type]
       lua_newtable(L);
-      for (std::size_t t = 0; t < kTroopTypes; ++t) set(L, kTroopNames[t], kStrikeTable[i][j][t].damage);
-      lua_rawseti(L, -2, static_cast<lua_Integer>(j));
-    }
-    lua_setfield(L, -2, "damage");
+      for (std::size_t j = 1; j <= kBattleOrders; ++j) {
+        lua_newtable(L);
+        for (std::size_t t = 0; t < kTroopTypes; ++t) set(L, kTroopNames[t], effect(kStrikeTable[i][j][t]));
+        lua_rawseti(L, -2, static_cast<lua_Integer>(j));
+      }
+      lua_setfield(L, -2, name);
+    };
+    table("damage", [](const StrikeEffect& e) { return e.damage; });
+    table("morale_gain", [](const StrikeEffect& e) { return e.ownMoraleGain; });
+    table("morale_loss", [](const StrikeEffect& e) { return e.enemyMoraleLoss; });
     lua_rawseti(L, -2, static_cast<lua_Integer>(i));
   }
   lua_setfield(L, -2, "battle_orders");

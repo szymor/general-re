@@ -613,7 +613,7 @@ TEST(Network, OnlyRealComputerPlayers) {
   TestServer server;
   Clients clients;
   auto& host = clients.connect(server.port);
-  EXPECT_EQ(host.welcome.scripts, (std::vector<std::string>{"advanced", "standard"}));
+  EXPECT_EQ(host.welcome.scripts, (std::vector<std::string>{"advanced", "standard", "strategist"}));
   Reason refused{};
   host.onChange = [&](Change c) { if (c == Change::Refused) refused = host.refusal.reason; };
   auto options = roomOptions();

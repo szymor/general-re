@@ -305,6 +305,7 @@ option.die_after_move.text = On: in the year in which an old general dies, his l
 option.population_to_winner = The winner gets the people of a destroyed country
 option.population_to_winner.text = On: whoever destroys a country also gets its peasants. Off: they are lost with it.
 ai.advanced = Advanced
+ai.strategist = Strategist
 ai.standard = Standard
 
 graphs.show = Show

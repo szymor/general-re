@@ -305,6 +305,7 @@ option.die_after_move.text = Zapnuto: v roce, kdy starý generál zemře, se jeh
 option.population_to_winner = Vítěz získá obyvatele zničené země
 option.population_to_winner.text = Zapnuto: kdo zničí zemi, dostane i její rolníky. Vypnuto: přijdou nazmar s ní.
 ai.advanced = Pokročilí
+ai.strategist = Stratégové
 ai.standard = Standardní
 
 graphs.show = Ukázat

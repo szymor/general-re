@@ -305,6 +305,7 @@ option.die_after_move.text = An: In dem Jahr, in dem ein alter General stirbt, e
 option.population_to_winner = Der Sieger bekommt die Menschen eines zerstörten Landes
 option.population_to_winner.text = An: Wer ein Land zerstört, bekommt auch dessen Bauern. Aus: Sie gehen mit ihm verloren.
 ai.advanced = Fortgeschritten
+ai.strategist = Strategen
 ai.standard = Standard
 
 graphs.show = Zeigen

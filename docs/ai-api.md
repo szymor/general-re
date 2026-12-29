@@ -1,6 +1,6 @@
 # Writing a computer player
 
-A computer player is a Lua 5.4 script with a function `play()`. The game calls it once a year for each country that uses the script. [example.lua](../ai/scripts/examples/example.lua) is a complete small player; [classic.lua](../ai/scripts/shared/classic.lua) contains what the two original ones share.
+A computer player is a Lua 5.4 script with a function `play()`. The game calls it once a year for each country that uses the script. [example.lua](../ai/scripts/examples/example.lua) is a complete small player; [classic.lua](../ai/scripts/shared/classic.lua) contains what the two original ones share. [strategist.lua](../ai/scripts/strategist.lua) is the strongest one.
 
 ```lua
 function play()
@@ -11,7 +11,7 @@ end
 
 Try it with `general-cli --scripts my_folder --ai my_player,advanced --verbose`, where `my_folder` holds `my_player.lua`.
 
-**Folders.** Every script directly in the folder is offered as a computer player. Scripts in subfolders are not: put there what several players share. A script with the name of a supplied one (`advanced`, `standard`, `shared/classic`) replaces it.
+**Folders.** Every script directly in the folder is offered as a computer player. Scripts in subfolders are not: put there what several players share. A script with the name of a supplied one (`advanced`, `standard`, `strategist`, `shared/classic`) replaces it.
 
 ## Rules for scripts
 
@@ -32,7 +32,7 @@ Try it with `general-cli --scripts my_folder --ai my_player,advanced --verbose`,
 | `game.countries`, `game.alive` | Countries at the start and now |
 | `game.recruit_cost`, `game.max_scientists`, `game.max_soldiers` | |
 | `game.hiring` | `min_` and `max_` of `age`, `skill`, `grade`, `speed` |
-| `game.battle_orders[i]` | `skill`, `general_morale`, `soldiers_morale` needed; `damage[enemy order].knights`, `.archers`, `.cavalry` |
+| `game.battle_orders[i]` | `skill`, `general_morale`, `soldiers_morale` needed; `damage[enemy order].knights`, `.archers`, `.cavalry`; `morale_gain` (own soldiers) and `morale_loss` (the enemy's) in the same form |
 
 **`game.own()`** returns a new table. Call it again after giving orders to see the changes.
 
@@ -49,6 +49,8 @@ Try it with `general-cli --scripts my_folder --ai my_player,advanced --verbose`,
 **`game.neighbours()`** returns a list. Each entry has `id`, `area`, `population`, `strength` (relative to yours), `borders`, `destroyed`, `times_attacked`, and your `attitude` (0 to 100) and `anger` towards it.
 
 **`game.generals()`** returns a list of your generals: `id`, `age`, `speed`, `skill`, `morale`, `grade`, `duty`, `target` (0: none).
+
+**`game.battles()`** returns a list of last year's battles in their order. Every entry has `attacker` and `defender`. Battles of your own country also have `result` (`"attacker won"`, `"defender won"`, `"draw"`), `border` (1: at the border, 0: at the defender's home), `prepared` (1: damage to the defender was halved), `attackers`, `defenders`, `attackers_left`, `defenders_left`, `attacker_morale`, `defender_morale`, `rounds` and `land`.
 
 | Function | Result |
 |---|---|

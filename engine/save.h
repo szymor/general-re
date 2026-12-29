@@ -7,7 +7,7 @@
 
 namespace general {
 
-inline constexpr std::uint32_t kSaveVersion = 3;
+inline constexpr std::uint32_t kSaveVersion = 4;
 
 struct SaveError : std::runtime_error {
   using std::runtime_error::runtime_error;

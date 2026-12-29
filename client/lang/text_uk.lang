@@ -305,6 +305,7 @@ option.die_after_move.text = Увімкнено: у рік смерті стар
 option.population_to_winner = Переможець забирає населення знищеної країни
 option.population_to_winner.text = Увімкнено: хто знищить країну, отримає і її селян. Вимкнено: вони гинуть разом із нею.
 ai.advanced = Просунуті
+ai.strategist = Стратеги
 ai.standard = Стандартні
 
 graphs.show = Показати

@@ -139,9 +139,22 @@ TEST(Api, ScriptsDoNotShareAnything) {
 
 // Complete games with the corrected rules: no script fails, and everything stays consistent.
 // Choosing a script without play(), such as "shared/classic", would leave countries idle.
+TEST(Api, BattleReportsTellOnlyWhatAHumanSees) {
+  auto s = computerGame("test");
+  s.battles = {{1, 2, false, true, 0, 30, 20, 25, 0, 90, 80, 4, 17}, {2, 3, true, false, 1, 50, 60, 0, 40, 100, 100, 9, 0}};
+  EXPECT_EQ(loadGame(saveGame(s)).battles.size(), 2u);
+  const auto r = runScript(s, R"(function play()
+    local b = game.battles()
+    assert(#b == 2 and b[1].attacker == 1 and b[1].defender == 2)
+    assert(b[1].result == "attacker won" and b[1].defenders == 20 and b[1].land == 17 and b[1].prepared == 1)
+    assert(b[2].attacker == 2 and b[2].defender == 3 and b[2].result == nil and b[2].defenders == nil and b[2].border == nil)
+  end)");
+  EXPECT_TRUE(r.ok()) << r.error;
+}
+
 TEST(Games, EveryPlayerOnOfferPlays) {
   const ScriptLibrary library;
-  EXPECT_EQ(library.players(), (std::vector<std::string>{"advanced", "standard"}));
+  EXPECT_EQ(library.players(), (std::vector<std::string>{"advanced", "standard", "strategist"}));
   EXPECT_NE(library.find("shared/classic"), nullptr);
   EXPECT_FALSE(library.offers("shared/classic"));
   for (const auto& name : library.players()) {
@@ -163,7 +176,7 @@ TEST(Games, SubfoldersHoldWhatPlayersShare) {
   ScriptLibrary library;
   library.addFolder(folder.string());
   std::filesystem::remove_all(folder);
-  EXPECT_EQ(library.players(), (std::vector<std::string>{"advanced", "mine", "standard"}));
+  EXPECT_EQ(library.players(), (std::vector<std::string>{"advanced", "mine", "standard", "strategist"}));
   EXPECT_FALSE(library.offers("parts/deep/farm"));
   auto s = computerGame("mine");
   const auto result = playTurn(s, 1, library);
@@ -173,7 +186,7 @@ TEST(Games, SubfoldersHoldWhatPlayersShare) {
 
 TEST(Games, SuppliedScriptsPlayToTheEnd) {
   const ScriptLibrary library;
-  for (const char* script : {"standard", "advanced", "examples/example"})
+  for (const char* script : {"standard", "advanced", "strategist", "examples/example"})
     for (std::uint32_t seed = 1; seed <= 3; ++seed) {
       auto s = computerGame(script, 2 + 4 * static_cast<int>(seed), seed);
       while (s.outcome == Outcome::Running) {
@@ -185,4 +198,22 @@ TEST(Games, SuppliedScriptsPlayToTheEnd) {
         }
       }
     }
+}
+
+// One Strategist among five Advanced: an even share would be 2 or 3 of these 16 games.
+TEST(Games, StrategistIsHardToBeat) {
+  const ScriptLibrary library;
+  int won = 0;
+  for (std::uint32_t seed = 1; seed <= 16; ++seed) {
+    auto s = computerGame("advanced", 6, seed);
+    const int seat = 1 + static_cast<int>(seed % 6);
+    s.country(seat).script = "strategist";
+    while (s.outcome == Outcome::Running && s.country(seat).alive) {
+      beginComputerTurns(s);
+      for (const auto& r : playComputerTurns(s, library)) ASSERT_TRUE(r.ok()) << r.error;
+      processYear(s);
+    }
+    won += winner(s) == seat;
+  }
+  EXPECT_GE(won, 6);
 }

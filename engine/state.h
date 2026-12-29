@@ -123,6 +123,16 @@ struct Rules {
   Compatibility compatibility;
 };
 
+// What the two sides know about a battle of the last year. Everybody else knows only who fought.
+struct BattleReport {
+  int attacker = 0, defender = 0;
+  bool border = false, prepared = false;
+  int result = 0;  // BattleResult
+  int attackers = 0, defenders = 0, attackersLeft = 0, defendersLeft = 0;
+  int attackerMorale = 0, defenderMorale = 0;  // at the start
+  int rounds = 0, land = 0;
+};
+
 struct YearRecord {
   int area = 0, soldiers = 0, scientists = 0, money = 0, grain = 0, peasants = 0, harvest = 0;
   std::array<int, kSciences> levels{};
@@ -144,6 +154,7 @@ struct GameState {
   Map map;
   std::array<Country, kMaxCountries + 1> countries;       // index 1..20
   std::array<General, kMaxGenerals + 2> generals;         // index 1..200, 201 is Nitwit
+  std::vector<BattleReport> battles;                      // of the last year, in their order
   std::vector<std::vector<YearRecord>> history;           // [year - 1][country - 1]
 
   Country& country(int c) { return countries[static_cast<std::size_t>(c)]; }

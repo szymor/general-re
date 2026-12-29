@@ -51,6 +51,31 @@ void recordHistory(GameState& state) {
   }
 }
 
+void recordBattles(GameState& state, const Events& events) {
+  state.battles.clear();
+  for (const auto& e : events) {
+    const auto v = [&](std::size_t i) { return e.values[i]; };
+    if (e.type == EventType::BattleStarted) {
+      auto& b = state.battles.emplace_back();
+      b.attacker = e.country;
+      b.defender = e.other;
+      b.border = v(0) != 0;
+      b.prepared = v(1) != 0;
+      b.attackers = v(2) + v(3) + v(4);
+      b.defenders = v(5) + v(6) + v(7);
+      b.attackerMorale = v(8);
+      b.defenderMorale = v(9);
+    } else if (e.type == EventType::BattleEnded && !state.battles.empty()) {
+      auto& b = state.battles.back();
+      b.result = v(0);
+      b.rounds = v(2);
+      b.attackersLeft = v(3);
+      b.defendersLeft = v(4);
+      b.land = v(5);
+    }
+  }
+}
+
 Outcome findOutcome(const GameState& state) {
   if (state.alive() <= 1) return Outcome::Won;
   if (state.startedWithHumans) {
@@ -132,6 +157,7 @@ Events processYear(GameState& state) {
   recordHistory(state);
   for (int c = 1; c <= state.countryCount; ++c) state.country(c).landGained = 0;
   runGenerals(state, events);
+  recordBattles(state, events);
   runEconomy(state, events);
   ++state.year;
   state.outcome = findOutcome(state);

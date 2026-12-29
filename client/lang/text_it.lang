@@ -305,6 +305,7 @@ option.die_after_move.text = Attivo: nell’anno in cui un vecchio generale muor
 option.population_to_winner = Il vincitore ottiene la popolazione di un paese distrutto
 option.population_to_winner.text = Attivo: chi distrugge un paese ottiene anche i suoi contadini. Non attivo: vanno perduti con esso.
 ai.advanced = Avanzati
+ai.strategist = Strateghi
 ai.standard = Standard
 
 graphs.show = Mostra

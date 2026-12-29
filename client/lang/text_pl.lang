@@ -305,6 +305,7 @@ option.die_after_move.text = Włączone: w roku, w którym stary generał umiera
 option.population_to_winner = Zwycięzca przejmuje ludność zniszczonego kraju
 option.population_to_winner.text = Włączone: kto zniszczy kraj, dostaje też jego chłopów. Wyłączone: przepadają razem z nim.
 ai.advanced = Zaawansowani
+ai.strategist = Stratedzy
 ai.standard = Standardowi
 
 graphs.show = Pokaż

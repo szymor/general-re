@@ -130,6 +130,20 @@ void transfer(A& a, State& s) {
   if constexpr (A::loading)
     if (std::find(s.map.owner.begin(), s.map.owner.end(), 0) != s.map.owner.end()) throw SaveError("the saved map is damaged");
 
+  int battles = static_cast<int>(s.battles.size());
+  a.number(battles, 0, 1000);
+  if constexpr (A::loading) s.battles.resize(static_cast<std::size_t>(battles));
+  for (auto& b : s.battles) {
+    field(a, b.attacker, 1, n);
+    field(a, b.defender, 1, n);
+    field(a, b.border, 0, 1);
+    field(a, b.prepared, 0, 1);
+    field(a, b.result, 0, 2);
+    for (auto* v : {&b.attackers, &b.defenders, &b.attackersLeft, &b.defendersLeft, &b.rounds, &b.land}) field(a, *v, 0, kHuge);
+    field(a, b.attackerMorale, 0, 100);
+    field(a, b.defenderMorale, 0, 100);
+  }
+
   for (int i = 1; i <= n; ++i) {
     auto& c = s.country(i);
     a.text(c.name, 200);

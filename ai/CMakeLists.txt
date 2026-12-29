@@ -23,7 +23,7 @@ endif()
 
 # The supplied scripts are compiled in, so that they are always found. Those in subfolders
 # are not offered as computer players.
-set(SCRIPTS advanced standard shared/classic examples/example)
+set(SCRIPTS advanced standard strategist shared/classic examples/example)
 set(EMBEDDED ${CMAKE_CURRENT_BINARY_DIR}/embedded_scripts.cpp)
 set(SCRIPT_FILES)
 foreach(name ${SCRIPTS})

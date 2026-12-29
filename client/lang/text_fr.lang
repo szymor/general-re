@@ -305,6 +305,7 @@ option.die_after_move.text = Activé : l’année où un vieux général meurt,
 option.population_to_winner = Le vainqueur reçoit la population d’un pays détruit
 option.population_to_winner.text = Activé : qui détruit un pays reçoit aussi ses paysans. Désactivé : ils sont perdus avec lui.
 ai.advanced = Avancés
+ai.strategist = Stratèges
 ai.standard = Standard
 
 graphs.show = Afficher

@@ -37,6 +37,28 @@ Playing whole games also covers what is not compared directly, such as map gener
 
 In 60 mixed games the advanced player won 27 and the standard one 33, so "advanced" is not clearly stronger. No supplied script failed in any game.
 
+### Strategist
+
+`strategist` is new, not from the original game. It gets no advantage: the same rules and limits, and only what a human in its place would see. Its numbers were tuned in thousands of games. The results below are from maps that were not used for tuning, with one Strategist against otherwise only the player named:
+
+| Countries, world, width | Opponents | Games | Won by Strategist | Even share |
+|---|---|---|---|---|
+| 2, round, 70 | advanced | 200 | 99% | 50% |
+| 2, square, 70 | advanced | 100 | 98% | 50% |
+| 6, round, 70 | advanced | 100 | 72% | 17% |
+| 10, round, 80 | advanced | 200 | 57.5% | 10% |
+| 10, square, 80 | advanced | 80 | 56% | 10% |
+| 10, round, 80 | standard | 60 | 55% | 10% |
+| 20, round, 100 | advanced | 40 | 45% | 5% |
+
+Against two experimental scripts that attack from the first years, it won 77% and 70% of 60 duels each, and neither won any of 20 games against nine Strategists. Twenty Strategists together need less than 0.1 seconds a year.
+
+To repeat the fourth row (A stands for `advanced`):
+
+```sh
+A=advanced; build/tools/cli/general-cli --world round --width 80 --countries 10 --games 200 --seed 5000001 --ai strategist,$A,$A,$A,$A,$A,$A,$A,$A,$A
+```
+
 ## Differences from version 4.5h
 
 | Difference | Reason |
