@@ -111,6 +111,7 @@ report.short.scientists = Bilginlerin alacağı ${0} idi ama yalnızca ${1} ald�
 report.short.soldiers = Askerlerin alacağı ${0} idi ama yalnızca ${1} aldılar. Açlıktan ölen: {2}. Kalanlar görev yerlerini terk etti. Onlara yeni emirler verin!
 report.skill = General {0} savaşta deneyim kazandı. Becerisi artık {1}.
 report.destroyed = {0}: ülke yok edildi!
+report.beheaded = {0}, diğerlerine ibret olsun diye idam edildi…
 
 battle.attack = {0} saldırıyor. Hedef: {1}
 battle.border = Savaş iki ülkenin sınırında başlıyor. Saldıranlar kazanırsa ilerleyecek.
@@ -466,6 +467,8 @@ room.random = Rastgele ülke sayısı (10–20)
 room.round = Kenarsız, yuvarlak dünya
 room.square = Özgün oyundaki gibi kare dünya
 room.rules = Kurallar
+room.show_countries = Kimin hangi ülkeyi oynadığını baştan göster
+room.show_countries.tip = Kapalı: bir oyuncunun ülkesi ancak yok edildiğinde ya da oyun bittiğinde öğrenilir.
 room.create = Odayı kur
 room.apply = Uygula
 room.start = Oyunu başlat

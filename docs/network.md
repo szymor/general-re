@@ -31,6 +31,7 @@ Found in the program (4.5h) unless noted.
 | Map size | Always 100 × 100 `0x516302` | 50 to 100, chosen by the host |
 | Turn length | 0 to 10 minutes, 3 unless changed; 0 means no limit. At the end the program presses *Next* `0x52d272` | Decision B |
 | Map | Whole map only in Training `0x525817`; network games are always Normal `0x5224f7`, `0x522743` | The server sends only a player's own land and that of the neighbours |
+| Who plays which country | Secret on the screen: the lists `0x511aec`, `0x52d18c` and the chat `0x513b60` show nicknames only. When a player's country is destroyed, everybody reads the nickname `0x5050d4`. The readme calls guessing part of the game | Same, but the server does not even send it. The host can show it from the start |
 | Faces | Hidden, because only the host had the right values (readme) | Shown, since the server knows them |
 | Cheating | The program looked for cheat tools and scrambled the game | Not needed: the server checks every order |
 
@@ -46,7 +47,7 @@ Found in the program (4.5h) unless noted.
 
 **Host.** Whoever created the room. The host sets options before the start, may change the turn length, remove players and end the game. If the host is gone for 5 minutes, the player who has been in the room longest takes over.
 
-**Room options.** Name, password, number of players, map size and shape (round, or square as in the original), countries, placement (section 2), turn length (none, or 1 to 60 minutes), computer players (from the scripts installed by the operator), *die after move*, *winner gets the people*. Network games follow the rules of Normal. They do not enter the Hall of Fame.
+**Room options.** Name, password, number of players, map size and shape (round, or square as in the original), countries, placement (section 2), turn length (none, or 1 to 60 minutes), computer players (from the scripts installed by the operator), *die after move*, *winner gets the people*, *show who plays which country* (off unless chosen). Network games follow the rules of Normal. They do not enter the Hall of Fame.
 
 Placement conditions that a map cannot meet are dropped one after another, as if they were not set.
 
@@ -77,13 +78,15 @@ This is the main protection against cheating: what is not sent cannot be read.
 | Land on the map, area, population | yes | yes | no |
 | Attitude (face) towards the viewer | – | yes | no |
 | Whether a country still exists, and its name | yes | yes | yes |
-| Name of the ruler, and whether a human plays it | yes | yes | yes |
+| Name of the ruler, and whether a human plays it | yes | once destroyed, or if the host chose so | the same |
 | Peasants, scientists and soldiers separately, money, grain, sciences | yes | no | no |
 | Generals and their orders, armies | yes | no | no |
 | Who fought whom; destroyed countries | yes | yes | yes |
 | Course and result of a battle | both sides | no | no |
 | Graphs of all countries, the whole map | after the game | after the game | after the game |
 | Who has finished the turn | yes | yes | yes |
+
+A player's country is left out of `RoomState` under the same conditions. If the host removes a player, the others see only that the player has gone; that country then counts as a computer's.
 
 **Never sent before the end:** the random number generator (it would reveal the future), the age at which a general will die, the computer's personalities, scripts and memory, and the map's hidden parts. The death age and the generator are secret even about a player's own country.
 

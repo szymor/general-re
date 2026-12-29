@@ -326,6 +326,16 @@ TEST(Session, OthersBattlesStaySecret) {
   EXPECT_EQ(ownBattles(s, 4).size(), 1u);
 }
 
+TEST(Session, AFallenHumanIsNamed) {
+  Session s(makeGame(6, 2));
+  s.state.country(2).ruler = "Leto";
+  s.events = {{EventType::CountryDestroyed, 1, 2, 0, 0, {}}, {EventType::CountryDestroyed, 1, 3, 0, 0, {}}};
+  const auto lines = battleList(s, 1);
+  ASSERT_EQ(lines.size(), 2u);
+  EXPECT_NE(lines[0].text.find("Leto"), std::string::npos);
+  EXPECT_EQ(lines[1].text, tr("report.destroyed", countryName(s.state, 3)));
+}
+
 TEST(Session, LastBattlesAreTheWinnersOrThoseOfAllHumans) {
   Session s(makeGame(6, 2));
   const auto battle = [&](int a, int b) {

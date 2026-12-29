@@ -60,6 +60,7 @@ TEST(Messages, SurviveTheJourney) {
   CreateRoom create{"Иван", "секрет", {}};
   create.options.name = "Room";
   create.options.minutes = 7;
+  create.options.showCountries = true;
   const auto back = decode<CreateRoom>(content(encode(create)));
   EXPECT_EQ(back.nickname, create.nickname);
   EXPECT_EQ(back.password, create.password);
@@ -180,6 +181,7 @@ TEST(Views, KeepSecrets) {
           k.battleMorale += 7;
           for (int j = 1; j <= s.countryCount; ++j) s.relation(c, j).anger += 1;
           if (c == me) continue;
+          if (k.alive) k.ruler = "somebody else", k.controller = Controller::Human;
           k.timesAttacked += 1;
           k.landGained += 1;
           k.money += 100;
@@ -233,6 +235,21 @@ TEST(Views, KeepSecrets) {
   }
   EXPECT_GT(hiddenLand, 1000);
   EXPECT_GT(hiddenBattles, 100);
+}
+
+TEST(Views, ShowWhoPlaysOnlyWhenTheyMay) {
+  auto world = newWorld(1);
+  auto& s = world.state;
+  for (int c : {1, 2, 3}) s.country(c).controller = Controller::Human;
+  s.country(3).alive = false;
+  const auto secret = decodeView(content(encode(makeView(world, 1)))).state, open = decodeView(content(encode(makeView(world, 1, true)))).state;
+  for (int c = 1; c <= s.countryCount; ++c) {
+    const bool known = c == 1 || c == 3;
+    EXPECT_EQ(secret.country(c).ruler, known ? s.country(c).ruler : "") << c;
+    EXPECT_EQ(secret.country(c).controller, known ? Controller::Human : Controller::Computer) << c;
+    EXPECT_EQ(open.country(c).ruler, s.country(c).ruler) << c;
+    EXPECT_EQ(open.country(c).controller, s.country(c).controller) << c;
+  }
 }
 
 TEST(Addresses, AreUnderstood) {

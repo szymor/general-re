@@ -20,7 +20,7 @@ void options(A& a, T& o) {
   number(a, o.width, 50, 100);
   flag(a, o.round);
   number(a, o.countries, 2, kMaxCountries);
-  for (auto* v : {&o.randomCount, &o.notNeighbours, &o.notInCorner, &o.threeNeighbours, &o.dieAfterMove, &o.populationToWinner}) flag(a, *v);
+  for (auto* v : {&o.randomCount, &o.notNeighbours, &o.notInCorner, &o.threeNeighbours, &o.dieAfterMove, &o.populationToWinner, &o.showCountries}) flag(a, *v);
   number(a, o.minutes, 0, kMostMinutes);
   a.text(o.script, kLongestScript);
 }

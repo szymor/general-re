@@ -124,8 +124,16 @@ void Room::sendState() {
   s.options = options_;
   s.phase = phase_;
   s.host = host_;
-  for (const auto& p : players_) s.players.push_back({p.id, p.country, p.name, p.ready, p.link != nullptr});
-  toAll(encode(s));
+  for (const auto& to : players_) {
+    if (!to.link) continue;
+    s.players.clear();
+    for (const auto& p : players_) {
+      // As in the original, a fallen player's country is no secret any more.
+      const bool known = showsCountries() || p.id == to.id || (p.country != 0 && !world_.state.country(p.country).alive);
+      s.players.push_back({p.id, known ? p.country : 0, p.name, p.ready, p.link != nullptr});
+    }
+    to.link->send(encode(s));
+  }
 }
 
 int Room::secondsLeft() const {
@@ -149,7 +157,7 @@ void Room::sendTurn() {
 
 void Room::sendTo(Player& p) {
   if (!p.link || phase_ == Phase::Waiting) return;
-  auto view = net::makeView(world_, p.country);
+  auto view = net::makeView(world_, p.country, showsCountries());
   view.lastOrder = p.lastOrder;
   p.link->send(encode(view));
   if (phase_ == Phase::Over) p.link->send(encode(net::GameOver{stopped_, world_.state}));
@@ -296,7 +304,6 @@ std::optional<Reason> Room::start(int player) {
     }
     phase_ = Phase::Playing;
     lastSeen_ = now();
-    sendState();
     beginYear();
   });
   return {};
@@ -424,6 +431,7 @@ void Room::beginYear() {
   if (options_.minutes > 0) deadline_ = Clock::now() + options_.minutes * house_.config().minute;
   if (pausedAt_) pausedAt_ = Clock::now();
   write();
+  sendState();  // somebody may have fallen
   for (auto& p : players_) sendTo(p);
   sendTurn();
 }
@@ -537,7 +545,7 @@ void Room::close(Reason reason) {
 namespace {
 
 constexpr char kMagic[] = "GNRR";
-constexpr int kVersion = 2;
+constexpr int kVersion = 3;
 
 }  // namespace
 

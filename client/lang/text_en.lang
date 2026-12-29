@@ -111,6 +111,7 @@ report.short.scientists = Your scientists were owed ${0} but got only ${1}. {2} 
 report.short.soldiers = Your soldiers were owed ${0} but got only ${1}. {2} of them have starved, and the others have left their posts. Give them new orders!
 report.skill = General {0} has gained experience in battle. His skill is now {1}.
 report.destroyed = {0} is destroyed!
+report.beheaded = {0} has been beheaded as a warning to the others…
 
 battle.attack = {0} has attacked {1}
 battle.border = The battle starts on the border of the two countries. If the attackers win, they will march on.
@@ -466,6 +467,8 @@ room.random = Random number of countries (10–20)
 room.round = Round world, without edges
 room.square = Square world, as in the original game
 room.rules = Rules
+room.show_countries = Show from the start who plays which country
+room.show_countries.tip = Off: which country a player has becomes known only when it is destroyed or the game ends.
 room.create = Create the room
 room.apply = Apply
 room.start = Start the game

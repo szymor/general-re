@@ -11,7 +11,7 @@
 // The messages of docs/network.md, section 5.
 namespace general::net {
 
-inline constexpr int kProtocolVersion = 2;
+inline constexpr int kProtocolVersion = 3;
 inline constexpr std::uint16_t kDefaultPort = 24545;
 inline constexpr std::size_t kLargestFromClient = 4 * 1024, kLargestFromServer = 256 * 1024;
 inline constexpr std::size_t kLongestNickname = 60, kLongestRoomName = 80, kLongestPassword = 100, kLongestScript = 60, kLongestChat = 1200;  // bytes
@@ -46,6 +46,7 @@ struct RoomOptions {
   int minutes = 5;  // for a turn, 0: no limit
   std::string script = "advanced";
   bool dieAfterMove = true, populationToWinner = false;
+  bool showCountries = false;  // who plays which, from the start
 
   bool valid() const;
   bool operator==(const RoomOptions&) const = default;
@@ -90,7 +91,7 @@ struct RoomInfo {
 struct RoomList { static constexpr Kind kind = Kind::RoomList; std::vector<RoomInfo> rooms; };
 struct Joined { static constexpr Kind kind = Kind::Joined; std::uint32_t room = 0; int player = 0; std::string token; };
 struct PlayerInfo {
-  int id = 0, country = 0;
+  int id = 0, country = 0;  // 0 also if it is secret
   std::string name;
   bool ready = false, connected = true;
 };

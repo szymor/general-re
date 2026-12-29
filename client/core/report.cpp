@@ -61,8 +61,12 @@ std::vector<Line> battleList(const Session& s, int viewer) {
     if (e.isPublicBattle())
       lines.push_back({countryName(s.state, e.country) + " – " + countryName(s.state, e.other), Tone::Plain,
                        viewer == e.country || viewer == e.other});
-    else if (e.type == EventType::CountryDestroyed)
-      lines.push_back({tr("report.destroyed", countryName(s.state, e.other)), Tone::Bad});
+    else if (e.type == EventType::CountryDestroyed) {
+      const auto& fallen = s.state.country(e.other);
+      auto text = tr("report.destroyed", countryName(s.state, e.other));
+      if (fallen.controller == Controller::Human) text += " " + tr("report.beheaded", fallen.ruler);
+      lines.push_back({text, Tone::Bad});
+    }
   }
   return lines;
 }

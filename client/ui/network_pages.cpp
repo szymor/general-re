@@ -222,6 +222,7 @@ public:
       o.threeNeighbours = s.flag("room.three_neighbours", o.threeNeighbours);
       o.dieAfterMove = s.flag("room.die_after_move", o.dieAfterMove);
       o.populationToWinner = s.flag("room.population_to_winner", o.populationToWinner);
+      o.showCountries = s.flag("room.show_countries", o.showCountries);
     } else {
       o = frame.network->room.options;
     }
@@ -271,6 +272,8 @@ public:
     auto* rules = new Card(this, tr("room.rules"));
     dieAfterMove_ = toggle(rules, "option.die_after_move", o.dieAfterMove);
     populationToWinner_ = toggle(rules, "option.population_to_winner", o.populationToWinner);
+    showCountries_ = toggle(rules, "room.show_countries", o.showCountries);
+    showCountries_->SetToolTip(w(tr("room.show_countries.tip")));
     auto* row = new wxBoxSizer(wxHORIZONTAL);
     row->Add(new Label(rules, tr("option.ai"), 1.0, true), 0, wxALIGN_CENTRE_VERTICAL | wxRIGHT, FromDIP(8));
     wxArrayString names;
@@ -321,6 +324,7 @@ private:
     o.threeNeighbours = threeNeighbours_->on();
     o.dieAfterMove = dieAfterMove_->on();
     o.populationToWinner = populationToWinner_->on();
+    o.showCountries = showCountries_->on();
     const auto& scripts = frame_.network->welcome.scripts;
     if (const int i = script_->GetSelection(); i >= 0 && i < static_cast<int>(scripts.size())) o.script = scripts[static_cast<std::size_t>(i)];
     if (!o.valid()) return tell(this, tr("refused.net.11"));
@@ -338,6 +342,7 @@ private:
     s.set("room.three_neighbours", o.threeNeighbours);
     s.set("room.die_after_move", o.dieAfterMove);
     s.set("room.population_to_winner", o.populationToWinner);
+    s.set("room.show_countries", o.showCountries);
     if (new_) return frame_.network->createRoom(s.text("net.nickname", ""), o, u(password_->GetValue()));
     frame_.network->setOptions(o);
     frame_.showNetwork();
@@ -348,7 +353,7 @@ private:
   wxTextCtrl *name_, *password_ = nullptr;
   Label *playersText_, *countriesText_, *widthText_, *minutesText_;
   Slider *players_, *countries_, *width_, *minutes_;
-  Toggle *round_, *notNeighbours_, *notInCorner_, *threeNeighbours_, *random_, *dieAfterMove_, *populationToWinner_;
+  Toggle *round_, *notNeighbours_, *notInCorner_, *threeNeighbours_, *random_, *dieAfterMove_, *populationToWinner_, *showCountries_;
   wxChoice* script_;
 };
 
@@ -436,6 +441,7 @@ public:
     lines.push_back({""});
     option(o.dieAfterMove, "option.die_after_move");
     option(o.populationToWinner, "option.population_to_winner");
+    option(o.showCountries, "room.show_countries");
     options_->setLines(lines);
     Layout();
   }
@@ -514,8 +520,8 @@ void Company::refreshPlayers() {
     ids_.push_back(p.id);
     std::string state;
     wxColour ink = colour::ink;
-    const bool playing = client.session && p.country != 0;
-    if (playing && !client.session->state.country(p.country).alive) state = tr("player.fallen"), ink = colour::bad;
+    const bool playing = client.session != nullptr, known = playing && p.country != 0;
+    if (known && !client.session->state.country(p.country).alive) state = tr("player.fallen"), ink = colour::bad;
     else if (!p.connected) state = tr("player.absent"), ink = colour::bad;
     else if (playing) {
       const bool done = std::find(finished.begin(), finished.end(), p.id) != finished.end();
@@ -523,8 +529,8 @@ void Company::refreshPlayers() {
     } else if (p.id == client.room.host) state = tr("player.host");
     else state = tr(p.ready ? "player.ready" : "player.not.ready"), ink = p.ready ? colour::good : colour::quiet;
     std::vector<TableCell> row{{p.name + (playing && p.id == client.room.host ? " (" + tr("player.host") + ")" : ""), colour::ink, p.id == client.me},
-                               {playing ? countryName(client.session->state, p.country) : ""}, {}, {state, ink}};
-    if (playing) row[2].swatch = countryColour(p.country);
+                               {known ? countryName(client.session->state, p.country) : playing ? "?" : "", known ? colour::ink : colour::quiet}, {}, {state, ink}};
+    if (known) row[2].swatch = countryColour(p.country);
     rows.push_back(std::move(row));
   }
   players_->setRows(std::move(rows));

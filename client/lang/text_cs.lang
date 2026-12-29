@@ -111,6 +111,7 @@ report.short.scientists = Vědcům náleželo ${0}, ale dostali jen ${1}. Zemře
 report.short.soldiers = Vojákům náleželo ${0}, ale dostali jen ${1}. Zemřelo hlady: {2}. Ostatní opustili svá místa. Dejte jim nové rozkazy!
 report.skill = Generál {0} získal v bitvě zkušenosti. Jeho umění je teď {1}.
 report.destroyed = {0}: země zničena!
+report.beheaded = Hráč {0} byl sťat jako výstraha ostatním…
 
 battle.attack = {0} útočí. Cíl: {1}
 battle.border = Bitva začíná na hranici obou zemí. Pokud útočníci zvítězí, potáhnou dál.
@@ -466,6 +467,8 @@ room.random = Náhodný počet zemí (10–20)
 room.round = Kulatý svět bez okrajů
 room.square = Čtvercový svět jako v původní hře
 room.rules = Pravidla
+room.show_countries = Od začátku ukazovat, kdo hraje za kterou zemi
+room.show_countries.tip = Vypnuto: země hráče vyjde najevo, až když je zničena nebo hra skončí.
 room.create = Vytvořit místnost
 room.apply = Použít
 room.start = Spustit hru

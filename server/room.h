@@ -89,6 +89,7 @@ private:
   bool isHost(int player) const { return player == host_; }
   void drop(int player);
   void toAll(const std::string& frame);
+  bool showsCountries() const { return options_.showCountries || phase_ == net::Phase::Over; }
   void sendState();
   void sendTurn();
   void sendTo(Player& player);  // the view, and the result if the game is over

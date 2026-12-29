@@ -21,7 +21,7 @@ void World::rememberYear() {
 
 // Copies what is allowed instead of removing what is not, so that anything new in the
 // engine stays secret until it is added here.
-View makeView(const World& world, int me) {
+View makeView(const World& world, int me, bool showPlayers) {
   const auto& s = world.state;
   View view;
   view.viewer = me;
@@ -43,8 +43,10 @@ View makeView(const World& world, int me) {
     const auto& from = s.country(c);
     auto& to = v.country(c);
     to.name = from.name;
-    to.ruler = from.ruler;
-    to.controller = from.controller;
+    if (showPlayers || c == me || !from.alive) {
+      to.ruler = from.ruler;
+      to.controller = from.controller;
+    }
     to.alive = from.alive;
     to.destroyed = from.destroyed;
     if (c == me || !world.sees(me, c)) continue;

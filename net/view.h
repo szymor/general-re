@@ -34,7 +34,8 @@ struct View {
   std::map<int, std::string> oldNames;
 };
 
-View makeView(const World& world, int viewer);
+// Who plays a country is a secret until it is destroyed, unless `showPlayers` is set.
+View makeView(const World& world, int viewer, bool showPlayers = false);
 
 // Of everything an order can change, without what the player does not know. Equal on both
 // sides as long as the client's own copy is right.

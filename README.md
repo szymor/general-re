@@ -29,7 +29,7 @@ Each turn is one year. Everybody gives orders, and then everything happens at on
 - **2 to 20 countries** on a round world, or on the square one of the original game
 - **Three computer players.** *Standard* and *Advanced* come from the original. *Strategist* is new and by far the hardest to beat. None of them cheats
 - **Several players at one computer**, taking turns
-- **Network games** with rooms, passwords and chat. If you lose your connection, you can come back to your game
+- **Network games** with rooms, passwords and chat. If you lose your connection, you can come back to your game. Who plays which country is a secret you can try to guess; the host may reveal it
 - **11 languages:** Czech, English, French, German, Italian, Polish, Portuguese (Brazil), Russian, Spanish, Turkish and Ukrainian
 
 ## Get the game

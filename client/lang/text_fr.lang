@@ -111,6 +111,7 @@ report.short.scientists = Vos savants devaient recevoir ${0}, mais n’ont eu qu
 report.short.soldiers = Vos soldats devaient recevoir ${0}, mais n’ont eu que ${1}. Morts de faim : {2}. Les autres ont quitté leur poste. Donnez-leur de nouveaux ordres !
 report.skill = Le général {0} a gagné de l’expérience au combat. Son habileté est maintenant de {1}.
 report.destroyed = {0} : pays détruit !
+report.beheaded = {0} a eu la tête tranchée, pour servir d’avertissement aux autres…
 
 battle.attack = {0} attaque. Cible : {1}
 battle.border = La bataille commence à la frontière des deux pays. Si les attaquants gagnent, ils continueront.
@@ -466,6 +467,8 @@ room.random = Nombre de pays au hasard (10–20)
 room.round = Monde rond, sans bords
 room.square = Monde carré, comme dans le jeu original
 room.rules = Règles
+room.show_countries = Montrer dès le début qui joue quel pays
+room.show_countries.tip = Désactivé : le pays d’un joueur n’est connu que lorsqu’il est détruit ou que la partie se termine.
 room.create = Créer le salon
 room.apply = Appliquer
 room.start = Lancer la partie

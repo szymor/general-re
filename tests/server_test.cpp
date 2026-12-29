@@ -316,6 +316,21 @@ TEST(Placement, FollowsTheOptions) {
   EXPECT_EQ(countries.size(), 20u);
 }
 
+// Whose country a client knows, in the list of players and in the game itself.
+static void checkWhatIsKnown(const NetworkClient& c, const GameState& truth, bool everything) {
+  const auto& s = c.session->state;
+  for (const auto& p : c.room.players) {
+    int country = 0;
+    for (int k = 1; k <= truth.countryCount; ++k)
+      if (truth.country(k).ruler == p.name) country = k;
+    ASSERT_NE(country, 0);
+    const bool known = everything || p.id == c.me || !truth.country(country).alive;
+    EXPECT_EQ(p.country, known ? country : 0) << p.name;
+    EXPECT_EQ(s.country(country).ruler, known ? p.name : "");
+    EXPECT_EQ(s.country(country).controller, known ? Controller::Human : Controller::Computer);
+  }
+}
+
 // Adds the number of battles that can be read on the last page of the game.
 static void playBesideALocalGame(std::size_t& described) {
   TestServer server;
@@ -346,6 +361,7 @@ static void playBesideALocalGame(std::size_t& described) {
       ASSERT_TRUE(saveGame(world.state) == saveGame(same)) << "year " << year;
     }
     ASSERT_EQ(world.events.size(), local.events.size());
+    for (auto& c : clients.all) checkWhatIsKnown(*c, world.state, local.isOver());
     // Everybody can read the battles of the last year, also on the last page of the game.
     for (auto& c : clients.all) {
       const auto expected = ownBattles(local, c->session->current), known = lastBattles(*c->session);
@@ -366,6 +382,23 @@ TEST(Network, PlaysLikeALocalGame) {
   std::size_t described = 0;
   for (int games = 0; games < 10 && described == 0 && !HasFailure(); ++games) playBesideALocalGame(described);
   EXPECT_GT(described, 0u);
+}
+
+TEST(Network, CountriesAreSecretUnlessTheHostShowsThem) {
+  for (bool show : {false, true}) {
+    TestServer server;
+    Clients clients;
+    auto options = roomOptions();
+    options.showCountries = show;
+    startGame(clients, server, 3, options);
+    for (auto& c : clients.all) checkWhatIsKnown(*c, server.world().state, show);
+    clients.all[0]->say("Hello");
+    ASSERT_TRUE(clients.until([&] { return !clients.all[2]->chat.empty(); }));
+    for (auto& c : clients.all) checkWhatIsKnown(*c, server.world().state, show);
+    clients.all[0]->endGame();
+    ASSERT_TRUE(clients.until([&] { return std::all_of(clients.all.begin(), clients.all.end(), [](const auto& c) { return c->stage() == Stage::Over; }); }));
+    for (auto& c : clients.all) checkWhatIsKnown(*c, server.world().state, true);
+  }
 }
 
 TEST(Network, WorksOverIPv4AndIPv6) {
@@ -503,7 +536,8 @@ TEST(Network, TheComputerPlaysForThoseWhoStayAway) {
   ASSERT_TRUE(clients.until([&] { return a.session->state.year == 4; }));
   EXPECT_LT(Clock::now() - time, config.grace - 100ms);
   const auto world = server.world();
-  const int lost = world.state.country(1).ruler == "P1" ? 1 : a.room.players[1].country;
+  int lost = 1;
+  while (world.state.country(lost).ruler != "P1") ++lost;
   EXPECT_GT(world.state.history.at(1).at(static_cast<std::size_t>(lost - 1)).harvest, 0);
 
   // Back again, from another program.

@@ -111,6 +111,7 @@ report.short.scientists = Naukowcom należało się ${0}, a dostali tylko ${1}. 
 report.short.soldiers = Żołnierzom należało się ${0}, a dostali tylko ${1}. Zmarli z głodu: {2}. Pozostali opuścili posterunki. Wydaj im nowe rozkazy!
 report.skill = Generał {0} nabrał doświadczenia w bitwie. Jego biegłość wynosi teraz {1}.
 report.destroyed = {0}: kraj zniszczony!
+report.beheaded = Gracz {0} został ścięty ku przestrodze innym…
 
 battle.attack = {0} atakuje. Cel: {1}
 battle.border = Bitwa zaczyna się na granicy obu krajów. Jeśli atakujący zwyciężą, pójdą dalej.
@@ -466,6 +467,8 @@ room.random = Losowa liczba krajów (10–20)
 room.round = Okrągły świat, bez krawędzi
 room.square = Kwadratowy świat, jak w oryginalnej grze
 room.rules = Zasady
+room.show_countries = Od początku pokazuj, kto gra którym krajem
+room.show_countries.tip = Wyłączone: kraj gracza wychodzi na jaw dopiero, gdy zostanie zniszczony albo gra się skończy.
 room.create = Utwórz pokój
 room.apply = Zastosuj
 room.start = Rozpocznij grę
