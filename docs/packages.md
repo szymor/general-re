@@ -14,10 +14,10 @@ The programs contain fixed versions of their libraries, built by `packaging/depe
 **Windows and macOS** run only for tags and when started by hand, so that development does not wait for them (owner's decision, 2026-12-28). Start them before a release, and after changes to the window, the network or the build:
 
 ```bash
-gh workflow run build.yml --ref ci
+gh workflow run build.yml --ref master
 ```
 
-GitHub accepts this command only once the workflow is on `master` too. A minute on macOS costs a private repository about ten times as much as one on Linux.
+A minute on macOS costs a private repository about ten times as much as one on Linux.
 
 If macOS is cancelled with "The job was not acquired by Runner", GitHub had no free machine: choose *Re-run failed jobs*.
 
