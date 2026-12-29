@@ -17,13 +17,13 @@ All three systems are built for every push (owner's decision, 2026-12-29). A new
 gh workflow run build.yml --ref master
 ```
 
-While the repository is private, a minute on macOS costs about ten times as much as one on Linux.
+The repository is public, so GitHub charges nothing for these builds.
 
 If macOS is cancelled with "The job was not acquired by Runner", GitHub had no free machine: choose *Re-run failed jobs*.
 
 ## Give the game to others
 
-Download the packages from the page of a run whose three builds have passed. Before the repository or a package becomes public, read the lines marked "Not free" in `ASSETS.md`.
+Download the packages from the page of a run whose three builds have passed. Everybody who is signed in to GitHub can download them there. Some of the contents are not free: see the lines marked "Not free" in `ASSETS.md`.
 
 ## Make a package on your own computer
 
